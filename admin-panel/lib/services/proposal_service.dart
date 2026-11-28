@@ -218,7 +218,7 @@ class ProposalRecord {
   final bool isLegacy;
   final double monthlyValue;
   final double setupFee;
-  final int monthlyMessageLimit;
+  final int? monthlyMessageLimit;
   final int? operationalVolume;
   final int? marketingVolume;
   final double? marketingEstimate;
@@ -247,7 +247,7 @@ class ProposalRecord {
       isLegacy: json['is_legacy'] == true,
       monthlyValue: _toDouble(json['monthly_value']),
       setupFee: _toDouble(json['setup_fee']),
-      monthlyMessageLimit: _toIntOrNull(json['monthly_message_limit']) ?? 1000,
+      monthlyMessageLimit: _toIntOrNull(json['monthly_message_limit']),
       operationalVolume: _toIntOrNull(json['operational_volume']),
       marketingVolume: _toIntOrNull(json['marketing_volume']),
       marketingEstimate: _toDoubleOrNull(json['marketing_estimate']),

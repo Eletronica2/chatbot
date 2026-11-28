@@ -766,7 +766,8 @@ class _ConvertLeadShellState extends State<_ConvertLeadShell> {
         if (picked != null && plans.any((p) => p.code == picked!.planCode)) {
           _planCode = picked.planCode;
           _billingMode = picked.billingMode;
-          _monthlyLimit.text = '${picked.monthlyMessageLimit}';
+          _monthlyLimit.text =
+              picked.monthlyMessageLimit == null ? '' : '${picked.monthlyMessageLimit}';
           _monthlyPrice.text = _moneyField(picked.monthlyValue);
         } else if (plans.isNotEmpty) {
           _applyPlan(plans.first);

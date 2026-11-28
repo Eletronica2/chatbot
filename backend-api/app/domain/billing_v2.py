@@ -132,7 +132,46 @@ def _fold(text: str) -> str:
 
 
 def _numbers(text: str) -> list[int]:
-    return [int(n.replace(".", "")) for n in re.findall(r"\d[\d.]*", text or "") if n.replace(".", "").isdigit()]
+    """Extrai inteiros aceitando milhar BR/US e sufixo k/mil (ex.: 3k → 3000)."""
+    values: list[int] = []
+    folded = _fold(text or "")
+    # 3k / 3.5k / 12k → milhares abreviados (antes do regex genérico).
+    for raw, frac, _suf in re.findall(r"(\d+(?:[.,](\d+))?)\s*(k)\b", folded):
+        whole = raw.split(",")[0].split(".")[0]
+        decimals = frac or ""
+        if not whole.isdigit():
+            continue
+        base = int(whole) * 1000
+        if decimals.isdigit() and decimals:
+            # 3,5k → 3500 (até 3 casas)
+            scale = 10 ** min(len(decimals), 3)
+            base += int(int(decimals[:3]) * 1000 / scale)
+        values.append(base)
+    if values:
+        return values
+    # "3 mil" / "12 mil mensagens"
+    for raw in re.findall(r"(\d+(?:[.,]\d+)?)\s*mil\b", folded):
+        whole = re.sub(r"[^\d]", "", raw.split(",")[0].split(".")[0])
+        if whole.isdigit():
+            values.append(int(whole) * 1000)
+    if values:
+        return values
+    for raw in re.findall(r"\d[\d.,]*", text or ""):
+        token = raw.strip()
+        if not token:
+            continue
+        # 1.000 / 1.001 / 12.000 → remove pontos de milhar
+        if re.fullmatch(r"\d{1,3}(\.\d{3})+", token):
+            token = token.replace(".", "")
+        # 1,000 / 12,000 → remove vírgulas de milhar
+        elif re.fullmatch(r"\d{1,3}(,\d{3})+", token):
+            token = token.replace(",", "")
+        else:
+            # "3,5" ou residual: mantém só dígitos
+            token = re.sub(r"[^\d]", "", token)
+        if token.isdigit():
+            values.append(int(token))
+    return values
 
 
 @dataclass(frozen=True)
@@ -203,16 +242,35 @@ def suggest_plan(plans: Iterable[CatalogPlan], operational: VolumeAnswer) -> Pla
     )
     if not ordered:
         raise ValueError("catalog has no active plans")
-    standard = [p for p in ordered if not p.is_custom and p.operational_units]
+    # Apenas planos com franquia definida; nunca sugerir plano menor que a demanda.
+    standard = [
+        p
+        for p in ordered
+        if (not p.is_custom) and p.operational_units is not None and int(p.operational_units) > 0
+    ]
     custom = next((p for p in ordered if p.is_custom), None)
+    if not standard:
+        raise ValueError("catalog has no standard plans with allowance")
     if operational.unknown or operational.volume is None:
         return PlanSuggestion(standard[0], MSG_VOLUME_UNCONFIRMED, None, "volume_unknown")
+    demand = int(operational.volume)
     for plan in standard:
-        if operational.volume <= int(plan.operational_units or 0):
-            return PlanSuggestion(plan, None, operational.volume, "fits_allowance")
+        allowance = int(plan.operational_units or 0)
+        if demand <= allowance:
+            return PlanSuggestion(plan, None, demand, "fits_allowance")
     if custom is not None:
-        return PlanSuggestion(custom, None, operational.volume, "above_largest_plan")
-    return PlanSuggestion(standard[-1], MSG_VOLUME_UNCONFIRMED, operational.volume, "above_largest_plan")
+        return PlanSuggestion(custom, None, demand, "above_largest_plan")
+    # Sem plano custom: usa o maior, mas sinaliza que a franquia é insuficiente.
+    largest = standard[-1]
+    return PlanSuggestion(
+        largest,
+        (
+            f"Demanda operacional ({demand}) acima a maior franquia padrão "
+            f"({int(largest.operational_units or 0)}). Use plano sob consulta."
+        ),
+        demand,
+        "above_largest_plan",
+    )
 
 
 def marketing_packs(unit_price: Decimal, sizes: Iterable[int] = (100, 500, 1000, 5000)) -> list[dict[str, Any]]:

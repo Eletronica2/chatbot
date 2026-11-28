@@ -132,9 +132,11 @@ class CampaignDetailPanel extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: CampaignSendBlockBanner(
-              title: 'Envio não autorizado',
+              title: campaignSendBlockTitle(sendReadiness.sendsBlockedCode),
               message: sendReadiness.sendsBlockedReason ?? '',
-              onOpenPlan: onOpenBilling,
+              onOpenPlan: campaignBlockShowsPlanAction(sendReadiness.sendsBlockedCode)
+                  ? onOpenBilling
+                  : null,
             ),
           ),
         ],

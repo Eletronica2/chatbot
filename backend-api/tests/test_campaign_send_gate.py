@@ -31,4 +31,5 @@ async def test_sends_blocked_past_due_message(monkeypatch):
     assert code == "subscription_inactive"
     assert snapshot is not None
     assert snapshot.status == "past_due"
-    assert "past_due" in (message or "").lower()
+    assert "atraso" in (message or "").lower()
+    assert "past_due" not in (message or "").lower()

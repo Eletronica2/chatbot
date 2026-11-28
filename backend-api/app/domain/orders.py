@@ -11,11 +11,20 @@ STATUS_LABELS = {
     "confirmado": "Confirmado",
     "em_preparo": "Em preparo",
     "saiu_para_entrega": "Saiu para entrega",
+    "saiu_entrega": "Saiu para entrega",  # alias legado
     "pronto_para_retirada": "Pronto para retirada",
     "entregue": "Entregue",
     "retirado": "Retirado",
     "cancelado": "Cancelado",
 }
+
+STATUS_ALIASES = {
+    "saiu_entrega": "saiu_para_entrega",
+}
+
+
+def normalize_status(status: str) -> str:
+    return STATUS_ALIASES.get(status, status)
 
 TERMINAL = {"entregue", "retirado", "cancelado"}
 

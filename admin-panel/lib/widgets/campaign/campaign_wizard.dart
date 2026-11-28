@@ -418,9 +418,11 @@ class _CampaignWizardFlowState extends State<CampaignWizardFlow> {
       children: [
         if (!widget.sendReadiness.sendsEnabled)
           CampaignSendBlockBanner(
-            title: 'Envio bloqueado pelo plano',
-            message: widget.sendReadiness.sendsBlockedReason ?? 'Plano indisponível.',
-            onOpenPlan: widget.onOpenBilling,
+            title: campaignSendBlockTitle(widget.sendReadiness.sendsBlockedCode),
+            message: widget.sendReadiness.sendsBlockedReason ?? 'Envio não autorizado.',
+            onOpenPlan: campaignBlockShowsPlanAction(widget.sendReadiness.sendsBlockedCode)
+                ? widget.onOpenBilling
+                : null,
           ),
         const SizedBox(height: AppSpacing.md),
         InkWell(
@@ -473,9 +475,15 @@ class _CampaignWizardFlowState extends State<CampaignWizardFlow> {
           if (!sendOk) ...[
             const SizedBox(height: AppSpacing.md),
             CampaignSendBlockBanner(
-              title: 'Planilha válida, envio não autorizado',
+              title: campaignSendBlockTitle(
+                v.sendsBlockedCode ?? widget.sendReadiness.sendsBlockedCode,
+              ),
               message: v.sendsBlockedReason ?? widget.sendReadiness.sendsBlockedReason ?? '',
-              onOpenPlan: widget.onOpenBilling,
+              onOpenPlan: campaignBlockShowsPlanAction(
+                v.sendsBlockedCode ?? widget.sendReadiness.sendsBlockedCode,
+              )
+                  ? widget.onOpenBilling
+                  : null,
             ),
           ],
           if (v.recipients.any((r) => r.errors.isNotEmpty)) ...[
@@ -553,9 +561,15 @@ class _CampaignWizardFlowState extends State<CampaignWizardFlow> {
         if (v != null && !v.sendsEnabled) ...[
           const SizedBox(height: AppSpacing.md),
           CampaignSendBlockBanner(
-            title: 'Disparo indisponível',
+            title: campaignSendBlockTitle(
+              v.sendsBlockedCode ?? widget.sendReadiness.sendsBlockedCode,
+            ),
             message: v.sendsBlockedReason ?? '',
-            onOpenPlan: widget.onOpenBilling,
+            onOpenPlan: campaignBlockShowsPlanAction(
+              v.sendsBlockedCode ?? widget.sendReadiness.sendsBlockedCode,
+            )
+                ? widget.onOpenBilling
+                : null,
           ),
         ],
       ],
@@ -600,11 +614,17 @@ class _CampaignWizardFlowState extends State<CampaignWizardFlow> {
         if (blocked) ...[
           const SizedBox(height: AppSpacing.md),
           CampaignSendBlockBanner(
-            title: 'Não é possível iniciar',
+            title: campaignSendBlockTitle(
+              v?.sendsBlockedCode ?? widget.sendReadiness.sendsBlockedCode,
+            ),
             message: v?.sendsBlockedReason ??
                 widget.sendReadiness.sendsBlockedReason ??
                 'Verifique o plano e a validação.',
-            onOpenPlan: widget.onOpenBilling,
+            onOpenPlan: campaignBlockShowsPlanAction(
+              v?.sendsBlockedCode ?? widget.sendReadiness.sendsBlockedCode,
+            )
+                ? widget.onOpenBilling
+                : null,
           ),
         ],
       ],

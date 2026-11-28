@@ -417,9 +417,11 @@ class _CampaignsScreenState extends State<CampaignsScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(bottom: AppSpacing.md),
                   child: CampaignSendBlockBanner(
-                    title: 'Disparos bloqueados pelo plano Atende Ai',
+                    title: campaignSendBlockTitle(readiness.sendsBlockedCode),
                     message: readiness.sendsBlockedReason ?? '',
-                    onOpenPlan: widget.onOpenBilling,
+                    onOpenPlan: campaignBlockShowsPlanAction(readiness.sendsBlockedCode)
+                        ? widget.onOpenBilling
+                        : null,
                   ),
                 ),
               ),

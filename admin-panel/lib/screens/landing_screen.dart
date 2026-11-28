@@ -66,52 +66,68 @@ class LandingScreen extends StatelessWidget {
                 ),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: EdgeInsets.fromLTRB(
-                      compact ? 16 : 40,
-                      compact ? 28 : 70,
-                      compact ? 16 : 40,
-                      48,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1320),
-                        child: compact
-                            ? Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _HeroCopy(
-                                    onStart: () => _openSignup(context),
-                                    onLogin: onLoginTap,
-                                    onWhatsApp: isCommercialWhatsAppConfigured
-                                        ? () => _openCommercialWhatsApp(context)
-                                        : null,
-                                  ),
-                                  const SizedBox(height: 36),
-                                  const _MiniDashboardPreview(),
-                                ],
-                              )
-                            : Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Expanded(
-                                    child: _HeroCopy(
-                                      onStart: () => _openSignup(context),
-                                      onLogin: onLoginTap,
-                                      onWhatsApp:
-                                          isCommercialWhatsAppConfigured
-                                              ? () => _openCommercialWhatsApp(
-                                                    context,
-                                                  )
-                                              : null,
+                    child: Column(
+                      children: [
+                        Padding(
+                          padding: EdgeInsets.fromLTRB(
+                            compact ? 16 : 40,
+                            compact ? 28 : 70,
+                            compact ? 16 : 40,
+                            0,
+                          ),
+                          child: Center(
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1320),
+                              child: compact
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        _HeroCopy(
+                                          onStart: () => _openSignup(context),
+                                          onLogin: onLoginTap,
+                                          onWhatsApp:
+                                              isCommercialWhatsAppConfigured
+                                                  ? () =>
+                                                      _openCommercialWhatsApp(
+                                                        context,
+                                                      )
+                                                  : null,
+                                        ),
+                                        const SizedBox(height: 36),
+                                        const _MiniDashboardPreview(),
+                                      ],
+                                    )
+                                  : Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        Expanded(
+                                          child: _HeroCopy(
+                                            onStart: () => _openSignup(context),
+                                            onLogin: onLoginTap,
+                                            onWhatsApp:
+                                                isCommercialWhatsAppConfigured
+                                                    ? () =>
+                                                        _openCommercialWhatsApp(
+                                                          context,
+                                                        )
+                                                    : null,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 45),
+                                        const Expanded(
+                                          child: _MiniDashboardPreview(),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                  const SizedBox(width: 45),
-                                  const Expanded(
-                                    child: _MiniDashboardPreview(),
-                                  ),
-                                ],
-                              ),
-                      ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 56),
+                        const _FeaturesSection(),
+                        const _LandingFooter(),
+                      ],
                     ),
                   ),
                 ),
@@ -324,137 +340,518 @@ class _HeroCopy extends StatelessWidget {
   }
 }
 
-class _MiniDashboardPreview extends StatelessWidget {
+class _MiniDashboardPreview extends StatefulWidget {
   const _MiniDashboardPreview();
+
+  @override
+  State<_MiniDashboardPreview> createState() => _MiniDashboardPreviewState();
+}
+
+class _MiniDashboardPreviewState extends State<_MiniDashboardPreview>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _float;
+
+  @override
+  void initState() {
+    super.initState();
+    _float = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 5),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _float.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final narrow = MediaQuery.sizeOf(context).width < 720;
+    // Altura explícita também no mobile: dentro de ScrollView, Expanded/null
+    // colapsava o preview e gerava captura/tela “vazia” em 390×844.
+    final height = narrow ? 520.0 : 470.0;
+    return AnimatedBuilder(
+      animation: _float,
+      builder: (context, child) {
+        final dy = (_float.value - 0.5) * 8;
+        return SizedBox(
+          height: height,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned.fill(child: child!),
+              if (!narrow) ...[
+                Positioned(
+                  right: -6,
+                  top: 28 + dy,
+                  child: const _FloatCard(
+                    icon: Icons.auto_awesome_rounded,
+                    title: 'IA presente no atendimento',
+                    subtitle: 'Automação integrada',
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  bottom: 18 - dy,
+                  child: const _FloatCard(
+                    icon: Icons.done_all_rounded,
+                    title: 'Mensagem entregue',
+                    subtitle: 'Acompanhe seus resultados',
+                  ),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+      child: Container(
+        height: height,
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.surface.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.border),
+          boxShadow: AppShadows.overlay,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const AtendaLogo(height: 28),
+                const Spacer(),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.successSurface,
+                    borderRadius: AppRadius.pill,
+                    border: Border.all(color: const Color(0x4D3F7563)),
+                  ),
+                  child: Text(
+                    'Conectado',
+                    style: GoogleFonts.inter(
+                      color: AppColors.success,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Expanded(
+              child: narrow
+                  ? const Column(
+                      children: [
+                        Expanded(child: _MiniContactList()),
+                        SizedBox(height: 10),
+                        Expanded(child: _MiniChatDemo()),
+                      ],
+                    )
+                  : const Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(
+                          width: 148,
+                          child: _MiniContactList(),
+                        ),
+                        SizedBox(width: 10),
+                        Expanded(child: _MiniChatDemo()),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatCard extends StatelessWidget {
+  const _FloatCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      constraints: const BoxConstraints(minHeight: 450),
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(22),
+        color: const Color(0xFF203B32),
+        borderRadius: BorderRadius.circular(13),
+        border: Border.all(color: const Color(0xFF4B7967)),
+        boxShadow: const [
+          BoxShadow(color: Color(0x70000000), blurRadius: 22, offset: Offset(0, 10)),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: AppColors.primary, size: 18),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: GoogleFonts.inter(
+                  color: AppColors.text,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: GoogleFonts.inter(
+                  color: AppColors.textMuted,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniContactList extends StatelessWidget {
+  const _MiniContactList();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.sidebar,
+        borderRadius: AppRadius.xl,
         border: Border.all(color: AppColors.border),
-        boxShadow: AppShadows.overlay,
+      ),
+      child: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _SectionLabel('Conversas'),
+          SizedBox(height: 8),
+          _PreviewRow(
+            initials: 'MR',
+            title: 'Mariana Ribeiro',
+            excerpt: 'Gostaria de confirmar meu pedido.',
+          ),
+          _PreviewRow(
+            initials: '27',
+            title: 'Cliente 27',
+            excerpt: 'Obrigado pelo atendimento!',
+          ),
+          _PreviewRow(
+            initials: '08',
+            title: 'Cliente 08',
+            excerpt: 'Qual o horário de funcionamento?',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MiniChatDemo extends StatelessWidget {
+  const _MiniChatDemo();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFF172627),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFF365049)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const AtendaLogo(height: 28),
-              const Spacer(),
+              Expanded(
+                child: Text(
+                  'Mariana Ribeiro',
+                  style: GoogleFonts.inter(
+                    color: AppColors.text,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.successSurface,
+                  color: AppColors.infoSurface,
                   borderRadius: AppRadius.pill,
-                  border: Border.all(color: const Color(0x4D3F7563)),
                 ),
                 child: Text(
-                  'Conectado',
+                  'IA',
                   style: GoogleFonts.inter(
-                    color: AppColors.success,
-                    fontSize: 11,
+                    color: AppColors.info,
+                    fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: AppColors.sidebar,
-              borderRadius: AppRadius.xl,
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Conversas',
-                  style: GoogleFonts.inter(
-                    color: AppColors.textMuted,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
+          const SizedBox(height: 10),
+          const _ChatBubble(
+            text: 'Olá! Gostaria de confirmar meu pedido.',
+            outgoing: false,
+          ),
+          const SizedBox(height: 6),
+          const _ChatBubble(
+            text: 'Olá, Mariana! Vou verificar seu pedido para você.',
+            outgoing: true,
+          ),
+          const SizedBox(height: 6),
+          const _ChatBubble(text: 'Obrigada!', outgoing: false),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChatBubble extends StatelessWidget {
+  const _ChatBubble({required this.text, required this.outgoing});
+
+  final String text;
+  final bool outgoing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: outgoing ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 220),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: outgoing ? const Color(0xFF1F4A3C) : const Color(0xFF1A2A2C),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: outgoing ? const Color(0xFF3F7563) : AppColors.border,
+          ),
+        ),
+        child: Text(
+          text,
+          style: GoogleFonts.inter(
+            color: AppColors.text,
+            fontSize: 12,
+            height: 1.35,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text,
+      style: GoogleFonts.inter(
+        color: AppColors.textMuted,
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+}
+
+class _FeaturesSection extends StatelessWidget {
+  const _FeaturesSection();
+
+  static const _items = <(IconData, String, String)>[
+    (
+      Icons.chat_bubble_rounded,
+      'Atenda em um só lugar',
+      'Organize a fila, distribua conversas e acompanhe sua equipe.',
+    ),
+    (
+      Icons.auto_awesome_rounded,
+      'Automatize com inteligência',
+      'Crie fluxos e respostas para atender com mais agilidade.',
+    ),
+    (
+      Icons.campaign_rounded,
+      'Mantenha contato',
+      'Gerencie templates, campanhas e acompanhe suas entregas.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < AppBreakpoints.drawer;
+    final cols = width < 900 ? 1 : 3;
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(compact ? 16 : 40, 8, compact ? 16 : 40, 48),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1320),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Uma plataforma, múltiplas possibilidades',
+                style: GoogleFonts.inter(
+                  color: AppColors.primary,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.4,
                 ),
-                const SizedBox(height: 10),
-                const _PreviewRow(
-                  initials: '14',
-                  title: 'Cliente 14',
-                  excerpt: 'Gostaria de confirmar meu pedido.',
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Tecnologia que aproxima pessoas.',
+                style: GoogleFonts.inter(
+                  color: AppColors.text,
+                  fontSize: compact ? 28 : 34,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -1.2,
                 ),
-                const _PreviewRow(
-                  initials: '27',
-                  title: 'Cliente 27',
-                  excerpt: 'Obrigado pelo atendimento!',
-                ),
-                const _PreviewRow(
-                  initials: '08',
-                  title: 'Cliente 08',
-                  excerpt: 'Qual o horário de funcionamento?',
-                ),
-              ],
+              ),
+              const SizedBox(height: 22),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final gap = 15.0;
+                  final cardW = cols == 1
+                      ? constraints.maxWidth
+                      : (constraints.maxWidth - gap * (cols - 1)) / cols;
+                  return Wrap(
+                    spacing: gap,
+                    runSpacing: gap,
+                    children: [
+                      for (final item in _items)
+                        SizedBox(
+                          width: cardW,
+                          child: _FeatureCard(
+                            icon: item.$1,
+                            title: item.$2,
+                            body: item.$3,
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FeatureCard extends StatelessWidget {
+  const _FeatureCard({
+    required this.icon,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.surface.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: AppColors.primary, size: 22),
+          const SizedBox(height: 14),
+          Text(
+            title,
+            style: GoogleFonts.inter(
+              color: AppColors.text,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFF182725), Color(0xFF12201E)],
-              ),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF36584D)),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'CENTRAL DE ATENDIMENTO',
-                        style: GoogleFonts.inter(
-                          color: AppColors.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.0,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Olá, equipe.',
-                        style: GoogleFonts.inter(
-                          color: AppColors.text,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Fila, automações e WhatsApp em um só lugar.',
-                        style: GoogleFonts.inter(
-                          color: const Color(0xFFC0D3CB),
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const AtendaLogo(height: 56, showWordmark: false),
-              ],
+          const SizedBox(height: 8),
+          Text(
+            body,
+            style: GoogleFonts.inter(
+              color: AppColors.textMuted,
+              fontSize: 13,
+              height: 1.5,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _LandingFooter extends StatelessWidget {
+  const _LandingFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < AppBreakpoints.drawer;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(
+        compact ? 16 : 40,
+        22,
+        compact ? 16 : 40,
+        28,
+      ),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1320),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 16,
+            runSpacing: 10,
+            children: [
+              Text(
+                'Atende Ai · Atendimento inteligente no WhatsApp',
+                style: GoogleFonts.inter(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                ),
+              ),
+              Text(
+                '© ${DateTime.now().year} Atende Ai. Todos os direitos reservados.',
+                style: GoogleFonts.inter(
+                  color: AppColors.textMuted,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

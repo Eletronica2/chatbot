@@ -66,7 +66,7 @@ class WhatsAppCampaignService:
         if code == "subscription_inactive":
             if status == "past_due":
                 return (
-                    "Assinatura Atende Ai em atraso (past_due). Regularize o plano para liberar disparos "
+                    "Assinatura Atende Ai em atraso. Regularize o plano para liberar disparos "
                     "(isso é independente da cobrança Meta no WhatsApp)."
                 )
             if status == "canceled":

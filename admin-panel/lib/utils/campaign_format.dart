@@ -49,6 +49,25 @@ String campaignStatusLabel(String status) {
   }
 }
 
+/// Diferencia bloqueio de assinatura vs indisponibilidade do ambiente de envio.
+String campaignSendBlockTitle(String? blockedCode) {
+  switch ((blockedCode ?? '').toLowerCase()) {
+    case 'campaign_disabled':
+      return 'Disparo indisponível neste ambiente';
+    case 'message_limit_reached':
+      return 'Limite do plano atingido';
+    case 'subscription_inactive':
+      return 'Envio bloqueado pela assinatura Atende Ai';
+    default:
+      return 'Envio não autorizado';
+  }
+}
+
+bool campaignBlockShowsPlanAction(String? blockedCode) {
+  final code = (blockedCode ?? '').toLowerCase();
+  return code != 'campaign_disabled' && code.isNotEmpty;
+}
+
 String recipientStatusLabel(String status) {
   switch (status.toLowerCase()) {
     case 'pending':

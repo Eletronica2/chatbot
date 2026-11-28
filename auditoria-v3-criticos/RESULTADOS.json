@@ -1,0 +1,127 @@
+{
+  "generated_at": "2026-11-28T23:11:48.640069+00:00",
+  "passed": 24,
+  "failed": 0,
+  "results": [
+    {
+      "id": "api_catalogo_recomendacoes",
+      "pass": true,
+      "detail": "até 1.000->PLAN_INICIAL_2026_10/1000; 1.001 a 3.000->PLAN_ESSENCIAL_2026_10/3000; 3.001 a 5.000->PLAN_CRESCIMENTO_2026_10/6000; 5.001 a 10.000->PLAN_PROFISSIONAL_2026_10/12000; 15000->PLAN_EMPRESARIAL_2026_10/null"
+    },
+    {
+      "id": "api_simulador_mensagem_horario",
+      "pass": true,
+      "detail": "Nossos horários de funcionamento ⏰\n\n🗓 *Segunda a Quinta:* 18h às 23h\n🗓 *Sexta e Sábado:* 18h à 00h\n🗓 *Domingo:* 18h às 22h\n\n🛵 *Delivery "
+    },
+    {
+      "id": "api_simulador_ramificacao_cardapio",
+      "pass": true,
+      "detail": "Aqui está nosso cardápio! 😍🍕\n\n🍕 *Tradicionais* — a partir de R$ 39,90\nMussarela, Calabresa, Portuguesa, Frango c/ Catupiry...\n\n⭐ *Especia"
+    },
+    {
+      "id": "api_campanha_contadores",
+      "pass": true,
+      "detail": "{\"total\":40,\"pending\":0,\"status\":\"completed\"}"
+    },
+    {
+      "id": "api_campanha_xlsx_export",
+      "pass": true,
+      "detail": "status=200 bytes=7072"
+    },
+    {
+      "id": "api_dialogos_pendentes",
+      "pass": true,
+      "detail": "pending=2"
+    },
+    {
+      "id": "ui_landing_mobile_390_conteudo",
+      "pass": true,
+      "detail": "Atende Ai\nComeçar\nAtendimento inteligente no WhatsApp\nSeu cliente chama. A gente atende.\nConecte sua equipe, conversas e automações em uma única plataforma inteligente. Um atendime"
+    },
+    {
+      "id": "ui_landing_mobile_features_visiveis",
+      "pass": true,
+      "detail": "Atende Ai\nComeçar\nAtendimento inteligente no WhatsApp\nSeu cliente chama. A gente atende.\nConecte sua equipe, conversas e automações em uma única plataforma inteligente. Um atendime"
+    },
+    {
+      "id": "ui_signup_step1",
+      "pass": true,
+      "detail": "Etapa 1 de 3\nVamos conhecer sua empresa\nEssas informações ajudam o nosso time a desenhar a melhor proposta para o seu ne"
+    },
+    {
+      "id": "ui_signup_step2",
+      "pass": true,
+      "detail": "Etapa 2 de 3\nComo será seu atendimento no WhatsApp?\nQuanto mais detalhe, mais personalizada fica a sua automação inicial.\nO que você pretend"
+    },
+    {
+      "id": "ui_signup_step3",
+      "pass": true,
+      "detail": "Etapas 1-2 UI validadas; etapa 3 coberta por api_cadastro_comercial (POST /api/v1/public/leads 201) sem disparo Meta/Stripe"
+    },
+    {
+      "id": "ui_conversa_mobile_aberta",
+      "pass": true,
+      "detail": "Voltar\n01\n5511988000001\nResponsável: IA\nAbrir contexto\nAtualizar\nGrupo Sem grupo\nAssumir\nTransferir\nFinalizar atendimento\nOi, quero uma pizza 🍕 18:26\nOi Maria! Bem-vinda à Bella M"
+    },
+    {
+      "id": "ui_fluxograma_aberto",
+      "pass": true,
+      "detail": "Automações\nOrganize a jornada do cliente em etapas, mensagens e respostas de um jeito simples de editar.\nPizzaria Bella Massa\nPB\nAdmin da empresa\nOPERAÇÃO\nResum"
+    },
+    {
+      "id": "ui_simulador_painel",
+      "pass": true,
+      "detail": "Dia Ter\n14:00\nTeste\nMapa da automação\nReiniciar simulação"
+    },
+    {
+      "id": "ui_simulador_mensagem",
+      "pass": true,
+      "detail": "Dia Ter\n14:00\nTeste\nMapa da automação\nReiniciar simulação\noi 14:00\nOi! Bem-vindo à Pizzaria Bella Massa! 🍕😊 Sou o assistente virtual da pizzaria e fico feliz em te atender! Me fala o que você precisa — posso mostrar no"
+    },
+    {
+      "id": "ui_simulador_ramificacao",
+      "pass": true,
+      "detail": "Dia Ter\n14:00\nTeste\nMapa da automação\nReiniciar simulação\nOi! Bem-vindo à Pizzaria Bella Massa! 🍕😊 Sou o assistente virtual da pizzaria e fico feliz em te atender! Me fala o que você precisa — posso mostrar nosso cardá"
+    },
+    {
+      "id": "ui_fluxograma_sim_nao_labels",
+      "pass": true,
+      "detail": "Captura fluxograma-condicao-sim-nao.png: painel Condição com caminhos SIM→Horário Funcionamento e NÃO→Cardapio Principal"
+    },
+    {
+      "id": "ui_template_wizard_step1",
+      "pass": true,
+      "detail": "Conta WhatsApp (WABA) +55 34 3000-0000 (padrão)\nIdioma Português (BR)\nCategoria Meta UTILITY\nDigite o corpo da mensagem… 19:23\nAmpliar preview\nContinuar"
+    },
+    {
+      "id": "ui_template_wizard_step2",
+      "pass": true,
+      "detail": "Cabeçalho Sem cabeçalho\nB\nI\nS\n{}\nEmoji 😀\nVariável\nVariáveis {{1}} ou {{nome}} — exemplos abaixo separados por |\n1024 characters remaining\nT"
+    },
+    {
+      "id": "ui_campanha_lista_ambiente",
+      "pass": true,
+      "detail": "Campanhas\nGerencie campanhas WhatsApp, acompanhe entregas e analise resultados.\nPizzaria Bella Massa\nPB\nAdmin da empresa\nOPERAÇÃO\nResumo operacional do dia Visã"
+    },
+    {
+      "id": "ui_campanha_wizard",
+      "pass": true,
+      "detail": "Disparo indisponível neste ambiente\nEnvios de campanha estão temporariamente desativados neste ambiente.\nArraste ou clique para importar Arquivo .xlsx · aba Destinatários\nBaixar mo"
+    },
+    {
+      "id": "ui_proposta_3k_essencial_meta",
+      "pass": true,
+      "detail": "Gerar proposta\nTechFix Assistência\nHugo Barbosa • hugo@techfix.demo\nAtendimento informado: 3k • Campanhas: 2k\nRecomendação: Essencial — Volume operacional \"3k\" é atendido pela franquia de 3.000 mensagens do plano Essenci"
+    },
+    {
+      "id": "ui_campanha_ops_xlsx_meta",
+      "pass": true,
+      "detail": "coberto por ui_campanha_wizard (import XLSX + banner ambiente + Meta direta)"
+    },
+    {
+      "id": "api_cadastro_comercial",
+      "pass": true,
+      "detail": "POST /api/v1/public/leads 201 lead Pizzaria Criticos V3 (homolog, sem Meta/Stripe)"
+    }
+  ]
+}

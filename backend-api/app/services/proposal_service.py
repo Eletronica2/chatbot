@@ -188,20 +188,38 @@ class ProposalService:
             marketing_unit_price=unit_price,
             topups=topups,
         )
-        if plan.is_custom:
+        allowance = int(plan.operational_units or 0) if plan.operational_units is not None else None
+        demand = operational.volume
+        if plan.is_custom or suggestion.reason == "above_largest_plan":
             rationale = (
-                f"Volume operacional informado ({operational.raw or 'não informado'}) acima de 12.000/mês: "
-                "plano Empresarial sob consulta — defina franquia e preço e valide no Margin Guard."
+                f"Volume operacional informado ({operational.raw or 'não informado'}) "
+                "exige plano sob consulta — defina franquia e preço e valide no Margin Guard. "
+                f"{MSG_META_DIRECT}"
             )
         elif suggestion.warning:
-            rationale = f"Volume operacional não informado: sugerido {plan.label}."
+            rationale = (
+                f"Volume operacional não informado: sugerido {plan.label} "
+                f"(franquia {_thousands(allowance or 0)}). Confirme a demanda antes de fechar. "
+                f"{MSG_META_DIRECT}"
+            )
+        elif demand is not None and allowance is not None and demand > allowance:
+            # Guarda defensiva: nunca afirmar compatibilidade com franquia menor.
+            rationale = (
+                f"Volume operacional \"{operational.raw}\" ({_thousands(demand)}) "
+                f"é maior que a franquia de {_thousands(allowance)} do plano {plan.label}. "
+                f"Selecione um plano com franquia suficiente. {MSG_META_DIRECT}"
+            )
         else:
             rationale = (
-                f"Volume operacional \"{operational.raw}\" cabe na franquia de "
-                f"{_thousands(int(plan.operational_units or 0))} mensagens do plano {plan.label}."
+                f"Volume operacional \"{operational.raw}\" é atendido pela franquia de "
+                f"{_thousands(allowance or 0)} mensagens do plano {plan.label}. "
+                f"{MSG_META_DIRECT}"
             )
         if marketing.volume:
-            rationale += " Campanhas são produto adicional pré-pago e não alteram o plano base."
+            rationale += (
+                " Campanhas usam créditos/tarifas Meta à parte e não aumentam o plano base "
+                "(cobrança Meta direta do cliente)."
+            )
         margin = None
         if plan.price is not None:
             margin = self.simulate_margin(price=plan.price, operational_units=int(plan.operational_units or 0), billing_mode=mode, plan_code=plan.code)

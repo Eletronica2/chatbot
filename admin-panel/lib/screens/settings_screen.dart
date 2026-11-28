@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:yaml/yaml.dart';
@@ -3570,8 +3572,8 @@ class _FlowEditorViewState extends State<_FlowEditorView> {
   void _forceAutoLayout() {
     const double kNodeW = 220;
     const double kNodeH = 120;
-    const double kColGap = 140;
-    const double kRowGap = 72;
+    const double kColGap = 168;
+    const double kRowGap = 84;
     final states = widget.draft.states;
     if (states.isEmpty) return;
 
@@ -4870,7 +4872,7 @@ class _CanvasNodeState extends State<_CanvasNode> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
                 child: Text(
-                  msg,
+                  _readableNodeText(msg),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -4881,6 +4883,7 @@ class _CanvasNodeState extends State<_CanvasNode> {
                       'Noto Color Emoji',
                       'Apple Color Emoji',
                       'Segoe UI Emoji',
+                      'Noto Sans',
                     ],
                   ),
                 ),
@@ -4891,6 +4894,18 @@ class _CanvasNodeState extends State<_CanvasNode> {
                 child: Wrap(
                   spacing: 6,
                   children: [
+                    if (isCond) ...[
+                      const _NodeChip(
+                        icon: Icons.check_rounded,
+                        label: 'SIM',
+                        color: Color(0xFF10B981),
+                      ),
+                      const _NodeChip(
+                        icon: Icons.close_rounded,
+                        label: 'NÃO',
+                        color: Color(0xFFF59E0B),
+                      ),
+                    ],
                     if (optCount > 0)
                       _NodeChip(
                         icon: Icons.shortcut_rounded,
@@ -4958,6 +4973,19 @@ class _NodeChip extends StatelessWidget {
 
 // ── Arrow painter ──────────────────────────────────────────────────────────
 
+/// Remove � e corrige mojibake UTF-8→latin1 comum em emojis no canvas Web.
+String _readableNodeText(String raw) {
+  if (raw.isEmpty) return raw;
+  var text = raw.replaceAll('\uFFFD', '');
+  if (RegExp(r'[ÃÂð]').hasMatch(text)) {
+    try {
+      final fixed = utf8.decode(latin1.encode(text), allowMalformed: true);
+      if (fixed.isNotEmpty) text = fixed;
+    } catch (_) {}
+  }
+  return text;
+}
+
 class _FlowArrowPainter extends CustomPainter {
   _FlowArrowPainter({
     required this.states,
@@ -5022,13 +5050,13 @@ class _FlowArrowPainter extends CustomPainter {
         if (dstIndex < 0) continue;
         final dst = states[dstIndex];
 
-        // Destaca conexões do nó selecionado; mantém as demais visíveis (mais suaves).
+        // Destaca conexões do nó selecionado; suaviza as demais sem escondê-las.
         final related = selectedName == null ||
             src.name == selectedName ||
             dst.name == selectedName;
         final base = edge.color;
-        final color = related ? base : base.withValues(alpha: 0.55);
-        final stroke = related ? 2.8 : 1.8;
+        final color = related ? base : base.withValues(alpha: 0.28);
+        final stroke = related ? 3.2 : 1.5;
 
         final yBias = edge.label == 'SIM'
             ? -22.0 * zoom
@@ -5066,13 +5094,15 @@ class _FlowArrowPainter extends CustomPainter {
             (from.dx + to.dx) / 2,
             (from.dy + to.dy) / 2 + yBias * 0.15,
           );
+          final isBranch = edge.label == 'SIM' || edge.label == 'NÃO';
           final tp = TextPainter(
             text: TextSpan(
               text: edge.label,
               style: TextStyle(
-                color: color,
-                fontSize: (related ? 11 : 9) * zoom,
-                fontWeight: FontWeight.w700,
+                color: related || isBranch ? color : color.withValues(alpha: 0.85),
+                fontSize: (related || isBranch ? 11 : 9) * zoom,
+                fontWeight: FontWeight.w800,
+                letterSpacing: isBranch ? 0.6 : 0,
               ),
             ),
             textDirection: TextDirection.ltr,

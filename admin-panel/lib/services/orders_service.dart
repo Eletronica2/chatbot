@@ -28,6 +28,8 @@ const Map<String, String> kOrderStatusLabels = <String, String>{
   'confirmado': 'Confirmado',
   'em_preparo': 'Em preparo',
   'saiu_para_entrega': 'Saiu para entrega',
+  // Alias legado / seed antigo
+  'saiu_entrega': 'Saiu para entrega',
   'pronto_para_retirada': 'Pronto para retirada',
   'entregue': 'Entregue',
   'retirado': 'Retirado',

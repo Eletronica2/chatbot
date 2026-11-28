@@ -94,6 +94,38 @@ def test_parse_operational_answer(answer, volume, unknown):
 
 
 @pytest.mark.parametrize(
+    ("answer", "volume"),
+    [
+        ("3,000", 3000),
+        ("3.000", 3000),
+        ("3000 mensagens", 3000),
+        ("Demanda de 3.000/mês", 3000),
+        ("3k", 3000),
+        ("3K", 3000),
+        ("3 mil", 3000),
+        ("Atendimento informado: 3k", 3000),
+    ],
+)
+def test_parse_operational_thousands_separators(answer, volume):
+    assert parse_operational_answer(answer).volume == volume
+
+
+def test_demand_3000_never_fits_plan_1000():
+    suggestion = suggest_plan(CATALOG, parse_operational_answer("1.001 a 3.000"))
+    assert suggestion.plan.operational_units is not None
+    assert suggestion.plan.operational_units >= 3000
+    assert suggestion.plan.code != "PLAN_INICIAL_2026_10"
+    assert suggestion.plan.code == "PLAN_ESSENCIAL_2026_10"
+
+
+def test_demand_3k_never_fits_plan_1000():
+    suggestion = suggest_plan(CATALOG, parse_operational_answer("3k"))
+    assert suggestion.plan.code == "PLAN_ESSENCIAL_2026_10"
+    assert suggestion.operational_volume == 3000
+    assert suggestion.plan.operational_units == 3000
+
+
+@pytest.mark.parametrize(
     ("answer", "volume", "unknown"),
     [
         ("Não", 0, False),

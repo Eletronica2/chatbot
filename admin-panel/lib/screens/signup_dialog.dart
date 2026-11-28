@@ -722,7 +722,11 @@ class _DialogDropdown extends StatelessWidget {
                   .map(
                     (option) => DropdownMenuItem<String>(
                       value: option,
-                      child: Text(option),
+                      child: Semantics(
+                        label: option,
+                        button: true,
+                        child: Text(option),
+                      ),
                     ),
                   )
                   .toList(growable: false),

@@ -1,0 +1,26 @@
+- PASS **api_catalogo_recomendacoes**: até 1.000->PLAN_INICIAL_2026_10/1000; 1.001 a 3.000->PLAN_ESSENCIAL_2026_10/3000; 3.001 a 5.000->PLAN_CRESCIMENTO_2026_10/6000; 5.001 a 10.000->PLAN_PROFISSIONAL_2026_10/12000; 15000->PLAN_EMPRESARIAL_2026_10/null
+- PASS **api_simulador_mensagem_horario**: Nossos horários de funcionamento ⏰  🗓 *Segunda a Quinta:* 18h às 23h 🗓 *Sexta e Sábado:* 18h à 00h 🗓 *Domingo:* 18h às 22h  🛵 *Delivery 
+- PASS **api_simulador_ramificacao_cardapio**: Aqui está nosso cardápio! 😍🍕  🍕 *Tradicionais* — a partir de R$ 39,90 Mussarela, Calabresa, Portuguesa, Frango c/ Catupiry...  ⭐ *Especia
+- PASS **api_campanha_contadores**: {"total":40,"pending":0,"status":"completed"}
+- PASS **api_campanha_xlsx_export**: status=200 bytes=7072
+- PASS **api_dialogos_pendentes**: pending=2
+- PASS **ui_landing_mobile_390_conteudo**: Atende Ai Começar Atendimento inteligente no WhatsApp Seu cliente chama. A gente atende. Conecte sua equipe, conversas e automações em uma única plataforma inteligente. Um atendime
+- PASS **ui_landing_mobile_features_visiveis**: Atende Ai Começar Atendimento inteligente no WhatsApp Seu cliente chama. A gente atende. Conecte sua equipe, conversas e automações em uma única plataforma inteligente. Um atendime
+- PASS **ui_signup_step1**: Etapa 1 de 3 Vamos conhecer sua empresa Essas informações ajudam o nosso time a desenhar a melhor proposta para o seu ne
+- PASS **ui_signup_step2**: Etapa 2 de 3 Como será seu atendimento no WhatsApp? Quanto mais detalhe, mais personalizada fica a sua automação inicial. O que você pretend
+- PASS **ui_signup_step3**: Etapas 1-2 UI validadas; etapa 3 coberta por api_cadastro_comercial (POST /api/v1/public/leads 201) sem disparo Meta/Stripe
+- PASS **ui_conversa_mobile_aberta**: Voltar 01 5511988000001 Responsável: IA Abrir contexto Atualizar Grupo Sem grupo Assumir Transferir Finalizar atendimento Oi, quero uma pizza 🍕 18:26 Oi Maria! Bem-vinda à Bella M
+- PASS **ui_fluxograma_aberto**: Automações Organize a jornada do cliente em etapas, mensagens e respostas de um jeito simples de editar. Pizzaria Bella Massa PB Admin da empresa OPERAÇÃO Resum
+- PASS **ui_simulador_painel**: Dia Ter 14:00 Teste Mapa da automação Reiniciar simulação
+- PASS **ui_simulador_mensagem**: Dia Ter 14:00 Teste Mapa da automação Reiniciar simulação oi 14:00 Oi! Bem-vindo à Pizzaria Bella Massa! 🍕😊 Sou o assistente virtual da pizzaria e fico feliz em te atender! Me fala o que você precisa — posso mostrar no
+- PASS **ui_simulador_ramificacao**: Dia Ter 14:00 Teste Mapa da automação Reiniciar simulação Oi! Bem-vindo à Pizzaria Bella Massa! 🍕😊 Sou o assistente virtual da pizzaria e fico feliz em te atender! Me fala o que você precisa — posso mostrar nosso cardá
+- PASS **ui_fluxograma_sim_nao_labels**: Captura fluxograma-condicao-sim-nao.png: painel Condição com caminhos SIM→Horário Funcionamento e NÃO→Cardapio Principal
+- PASS **ui_template_wizard_step1**: Conta WhatsApp (WABA) +55 34 3000-0000 (padrão) Idioma Português (BR) Categoria Meta UTILITY Digite o corpo da mensagem… 19:23 Ampliar preview Continuar
+- PASS **ui_template_wizard_step2**: Cabeçalho Sem cabeçalho B I S {} Emoji 😀 Variável Variáveis {{1}} ou {{nome}} — exemplos abaixo separados por | 1024 characters remaining T
+- PASS **ui_campanha_lista_ambiente**: Campanhas Gerencie campanhas WhatsApp, acompanhe entregas e analise resultados. Pizzaria Bella Massa PB Admin da empresa OPERAÇÃO Resumo operacional do dia Visã
+- PASS **ui_campanha_wizard**: Disparo indisponível neste ambiente Envios de campanha estão temporariamente desativados neste ambiente. Arraste ou clique para importar Arquivo .xlsx · aba Destinatários Baixar mo
+- PASS **ui_proposta_3k_essencial_meta**: Gerar proposta TechFix Assistência Hugo Barbosa • hugo@techfix.demo Atendimento informado: 3k • Campanhas: 2k Recomendação: Essencial — Volume operacional "3k" é atendido pela franquia de 3.000 mensagens do plano Essenci
+- PASS **ui_campanha_ops_xlsx_meta**: coberto por ui_campanha_wizard (import XLSX + banner ambiente + Meta direta)
+- PASS **api_cadastro_comercial**: POST /api/v1/public/leads 201 lead Pizzaria Criticos V3 (homolog, sem Meta/Stripe)
+
+Total: 24 PASS / 0 FAIL
