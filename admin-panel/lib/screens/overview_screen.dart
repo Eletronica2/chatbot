@@ -14,6 +14,7 @@ import '../services/subscription_service.dart';
 import '../services/whatsapp_account_service.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/atenda_logo.dart';
 import '../widgets/operation_hub_panel.dart';
 import '../widgets/premium_ui.dart';
 import '../widgets/ui_kit.dart';
@@ -422,7 +423,7 @@ class _SaasHeader extends StatelessWidget {
       children: [
         Text(
           date.toUpperCase(),
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.inter(
             color: AppColors.primarySoft,
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -432,7 +433,7 @@ class _SaasHeader extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           '${_greeting(now)}. Aqui está a operação da plataforma.',
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.inter(
             color: AppColors.text,
             fontSize: compact ? 20 : 24,
             fontWeight: FontWeight.w700,
@@ -443,7 +444,7 @@ class _SaasHeader extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           'Novos interessados, empresas ativas, receita e uso em um só lugar.',
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.inter(
             color: AppColors.textMuted,
             fontSize: 13,
             height: 1.45,
@@ -537,7 +538,7 @@ class _LeadsPanel extends StatelessWidget {
             Expanded(
               child: Text(
                 'Leads aguardando atendimento',
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   color: AppColors.textMuted,
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
@@ -549,7 +550,7 @@ class _LeadsPanel extends StatelessWidget {
         const SizedBox(height: 14),
         Text(
           pending == null ? '—' : '$pending',
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.inter(
             color: AppColors.text,
             fontSize: 44,
             fontWeight: FontWeight.w800,
@@ -564,7 +565,7 @@ class _LeadsPanel extends StatelessWidget {
               : hasPending
                   ? 'Interessados vindos do site esperando contato ou proposta.'
                   : 'Nenhum interessado pendente. Tudo em dia.',
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.inter(
             color: AppColors.textMuted,
             fontSize: 12.5,
             height: 1.45,
@@ -618,7 +619,7 @@ class _LeadsPanel extends StatelessWidget {
             Expanded(
               child: Text(
                 'Mais recentes',
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   color: AppColors.text,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -725,7 +726,7 @@ class _LeadStatPill extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             '$label $value',
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.text,
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
@@ -795,7 +796,7 @@ class _LeadRow extends StatelessWidget {
               backgroundColor: AppColors.surfaceSoft,
               child: Text(
                 _initials(lead.name),
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   color: AppColors.text,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -811,7 +812,7 @@ class _LeadRow extends StatelessWidget {
                     lead.name.trim().isEmpty ? lead.email : lead.name.trim(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.manrope(
+                    style: GoogleFonts.inter(
                       color: AppColors.text,
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -822,7 +823,7 @@ class _LeadRow extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: GoogleFonts.inter(
                         color: AppColors.textSoft,
                         fontSize: 11.5,
                       ),
@@ -839,7 +840,7 @@ class _LeadRow extends StatelessWidget {
               ),
               child: Text(
                 statusLabel,
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   color: statusColor,
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
@@ -852,7 +853,7 @@ class _LeadRow extends StatelessWidget {
               child: Text(
                 _ago(lead.createdAt),
                 textAlign: TextAlign.right,
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   color: AppColors.textSoft,
                   fontSize: 11,
                 ),
@@ -895,49 +896,51 @@ class _TenantOverview extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SectionHeader(
-          eyebrow: company,
-          title: 'Como está o atendimento hoje?',
-          subtitle: waiting == 0
-              ? 'Nenhuma conversa aguardando resposta agora.'
-              : '$waiting conversa${waiting == 1 ? '' : 's'} aguardando resposta.',
-        ),
-        const SizedBox(height: 16),
-        _AttendanceHero(
+        _OverviewHeroBanner(
+          company: company,
           waiting: waiting,
-          onOpen: onOpenConversations,
+          onOpenConversations: onOpenConversations,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 20),
         _KpiGrid(
           maxWidth: maxWidth,
           items: [
             _KpiSpec(
+              label: 'Aguardando atendimento',
+              value: '$waiting',
+              hint: waiting == 0
+                  ? 'Nenhuma conversa aguardando'
+                  : 'Conversa${waiting == 1 ? '' : 's'} aguardando resposta',
+              accent: AppColors.warning,
+              icon: Icons.schedule_rounded,
+              onTap: onOpenConversations,
+            ),
+            _KpiSpec(
               label: 'WhatsApp',
-              value: _whatsAppValue(data),
+              value: data.whatsappAccounts.isEmpty
+                  ? '0'
+                  : '${data.whatsappAccounts.where((a) => a.status.toLowerCase() == 'active').length}',
               hint: _whatsAppHint(data),
               accent: data.whatsappAccounts.isEmpty
                   ? AppColors.warning
                   : AppColors.primary,
+              icon: Icons.smartphone_rounded,
               onTap: onOpenWhatsApp,
             ),
             _KpiSpec(
-              label: 'Mensagens no ciclo',
+              label: 'Uso do plano',
               value: _usageValue(data.subscription),
               hint: _usageHint(data.subscription),
-              accent: AppColors.textMuted,
+              accent: AppColors.info,
+              icon: Icons.show_chart_rounded,
             ),
             _KpiSpec(
               label: 'Automações',
               value: flows?.value ?? '—',
               hint: flows?.helper ?? 'Fluxos no builder',
-              accent: AppColors.accentSecondary,
+              accent: AppColors.primary,
+              icon: Icons.auto_awesome_motion_rounded,
               onTap: onOpenAutomations,
-            ),
-            _KpiSpec(
-              label: 'Plano',
-              value: operationPlanLabel(data.subscription?.plan ?? ''),
-              hint: operationStatusLabel(data.subscription?.status ?? ''),
-              accent: AppColors.textMuted,
             ),
           ],
         ),
@@ -1002,15 +1005,6 @@ class _TenantOverview extends StatelessWidget {
     );
   }
 
-  static String _whatsAppValue(_OverviewData data) {
-    if (data.whatsappAccounts.isEmpty) return 'Não configurado';
-    final active = data.whatsappAccounts
-        .where((a) => a.status.toLowerCase() == 'active')
-        .length;
-    if (active > 0) return '$active conectada${active > 1 ? 's' : ''}';
-    return 'Pendente';
-  }
-
   static String _whatsAppHint(_OverviewData data) {
     final wa = data.defaultWhatsApp;
     if (wa == null) return 'Vincule a conta oficial';
@@ -1030,56 +1024,6 @@ class _TenantOverview extends StatelessWidget {
       return 'Renova em ${DateFormat('dd/MM/yyyy').format(sub!.renewalDate!)}';
     }
     return 'Uso no período';
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.eyebrow,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final String eyebrow;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          eyebrow,
-          style: GoogleFonts.manrope(
-            color: AppColors.primarySoft,
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          title,
-          style: GoogleFonts.manrope(
-            color: AppColors.text,
-            fontSize: 22,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.4,
-            height: 1.2,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: GoogleFonts.manrope(
-            color: AppColors.textMuted,
-            fontSize: 13,
-            height: 1.45,
-          ),
-        ),
-      ],
-    );
   }
 }
 
@@ -1109,9 +1053,9 @@ class _KpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final columns = maxWidth >= 1000
-        ? items.length.clamp(1, 4)
-        : maxWidth >= 640
+    final columns = maxWidth >= AppBreakpoints.compactGrid
+        ? 4
+        : maxWidth >= AppBreakpoints.mobile
             ? 2
             : 1;
     return GridView.builder(
@@ -1120,9 +1064,9 @@ class _KpiGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: columns,
-        mainAxisExtent: items.any((i) => i.icon != null) ? 112 : 92,
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
+        mainAxisExtent: maxWidth < AppBreakpoints.mobile ? 145 : 155,
+        crossAxisSpacing: maxWidth < AppBreakpoints.mobile ? 10 : 14,
+        mainAxisSpacing: maxWidth < AppBreakpoints.mobile ? 10 : 14,
       ),
       itemBuilder: (context, i) => _KpiCard(spec: items[i]),
     );
@@ -1151,15 +1095,20 @@ class _KpiCardState extends State<_KpiCard> {
         onTap: spec.onTap,
         child: AnimatedContainer(
           duration: AppMotion.hoverOf(context),
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+          padding: const EdgeInsets.all(17),
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadius.lg,
+            gradient: const LinearGradient(
+              begin: Alignment(-0.8, -1),
+              end: Alignment(0.9, 1),
+              colors: [Color(0xFF192527), Color(0xFF131D20)],
+            ),
+            borderRadius: BorderRadius.circular(15),
             border: Border.all(
               color: _hover && spec.onTap != null
-                  ? AppColors.primary.withValues(alpha: 0.45)
+                  ? AppColors.borderInteractive
                   : AppColors.border,
             ),
+            boxShadow: AppShadows.surface,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1169,25 +1118,28 @@ class _KpiCardState extends State<_KpiCard> {
                   Expanded(
                     child: Text(
                       spec.label,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: GoogleFonts.inter(
                         color: AppColors.textMuted,
-                        fontSize: 11,
+                        fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
-                  if (spec.icon != null)
-                    Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: spec.accent.withValues(alpha: 0.12),
-                        borderRadius: AppRadius.md,
-                      ),
-                      child: Icon(spec.icon, size: 15, color: spec.accent),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: spec.accent.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(10),
                     ),
+                    child: Icon(
+                      spec.icon ?? Icons.insights_rounded,
+                      size: 18,
+                      color: spec.accent,
+                    ),
+                  ),
                 ],
               ),
               const Spacer(),
@@ -1195,23 +1147,25 @@ class _KpiCardState extends State<_KpiCard> {
                 spec.value,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   color: AppColors.text,
-                  fontSize: 20,
+                  fontSize: 31,
                   fontWeight: FontWeight.w700,
-                  height: 1.1,
+                  height: 1.15,
+                  letterSpacing: -1.4,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
               if (spec.hint != null && spec.hint!.trim().isNotEmpty) ...[
-                const SizedBox(height: 2),
+                const SizedBox(height: 6),
                 Text(
                   spec.hint!,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.manrope(
-                    color: spec.accent,
+                  style: GoogleFonts.inter(
+                    color: AppColors.textMuted,
                     fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                    height: 1.3,
                   ),
                 ),
               ],
@@ -1223,86 +1177,111 @@ class _KpiCardState extends State<_KpiCard> {
   }
 }
 
-class _AttendanceHero extends StatelessWidget {
-  const _AttendanceHero({required this.waiting, required this.onOpen});
+class _OverviewHeroBanner extends StatelessWidget {
+  const _OverviewHeroBanner({
+    required this.company,
+    required this.waiting,
+    required this.onOpenConversations,
+  });
 
+  final String company;
   final int waiting;
-  final VoidCallback onOpen;
+  final VoidCallback onOpenConversations;
 
   @override
   Widget build(BuildContext context) {
-    final idle = waiting == 0;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onOpen,
-        borderRadius: AppRadius.xl,
-        child: Ink(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: AppRadius.xl,
-            border: Border.all(
-              color: idle
-                  ? AppColors.border
-                  : AppColors.warning.withValues(alpha: 0.45),
+    final compact = MediaQuery.sizeOf(context).width < AppBreakpoints.mobile;
+    return Container(
+      constraints: BoxConstraints(minHeight: compact ? 180 : 210),
+      padding: EdgeInsets.all(compact ? 20 : 29),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(AppRadius.hero),
+        border: Border.all(color: const Color(0xFF36584D)),
+        gradient: const LinearGradient(
+          begin: Alignment(-0.9, -0.2),
+          end: Alignment(0.8, 0.8),
+          colors: [Color(0xFF182725), Color(0xFF12201E)],
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'CENTRAL DE ATENDIMENTO',
+                  style: GoogleFonts.inter(
+                    color: AppColors.primary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Olá, $company.',
+                  style: GoogleFonts.inter(
+                    color: AppColors.text,
+                    fontSize: compact ? 26 : 33,
+                    height: 40 / 33,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.8,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  waiting == 0
+                      ? 'Seu atendimento em um só lugar. Acompanhe conversas, organize sua operação e tenha controle sobre o que acontece no seu WhatsApp.'
+                      : 'Há $waiting conversa${waiting == 1 ? '' : 's'} aguardando resposta. Abra a fila para continuar o atendimento.',
+                  style: GoogleFonts.inter(
+                    color: const Color(0xFFC0D3CB),
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 19),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    onPressed: onOpenConversations,
+                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                    label: const Text('Abrir conversas'),
+                  ),
+                ),
+              ],
             ),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: (idle ? AppColors.primary : AppColors.warning)
-                      .withValues(alpha: 0.12),
-                  borderRadius: AppRadius.md,
-                ),
-                child: Icon(
-                  idle
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.forum_outlined,
-                  color: idle ? AppColors.primarySoft : AppColors.warning,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      idle ? 'Fila em dia' : 'Fila de atendimento',
-                      style: GoogleFonts.manrope(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+          if (!compact) ...[
+            const SizedBox(width: 22),
+            SizedBox(
+              width: 210,
+              height: 210,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 210,
+                    height: 210,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0x2975FFBC)),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      idle
-                          ? 'Nada pendente'
-                          : '$waiting aguardando resposta',
-                      style: GoogleFonts.manrope(
-                        color: AppColors.text,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  ),
+                  Container(
+                    width: 150,
+                    height: 150,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: const Color(0x2975FFBC)),
                     ),
-                  ],
-                ),
+                  ),
+                  const AtendaLogo(height: 72, showWordmark: false),
+                ],
               ),
-              Text(
-                'Abrir conversas',
-                style: GoogleFonts.manrope(
-                  color: AppColors.primarySoft,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -1337,7 +1316,7 @@ class _NextStepCard extends StatelessWidget {
         children: [
           Text(
             title,
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.text,
               fontSize: 15,
               fontWeight: FontWeight.w700,
@@ -1346,7 +1325,7 @@ class _NextStepCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             body,
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.textMuted,
               fontSize: 13,
               height: 1.45,
@@ -1400,7 +1379,7 @@ class _RecentConversationsCard extends StatelessWidget {
                             child: Text(
                               c.phoneNumber,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.manrope(
+                              style: GoogleFonts.inter(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.text,
@@ -1415,7 +1394,7 @@ class _RecentConversationsCard extends StatelessWidget {
                                   : c.lastMessage,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.manrope(
+                              style: GoogleFonts.inter(
                                 color: AppColors.textMuted,
                                 fontSize: 12,
                               ),
@@ -1426,7 +1405,7 @@ class _RecentConversationsCard extends StatelessWidget {
                             child: Text(
                               c.formattedUpdatedAt,
                               textAlign: TextAlign.right,
-                              style: GoogleFonts.manrope(
+                              style: GoogleFonts.inter(
                                 color: AppColors.textSoft,
                                 fontSize: 11,
                               ),
@@ -1479,7 +1458,7 @@ class _TopTenantsCard extends StatelessWidget {
                                     : item.tenantId,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.manrope(
+                                style: GoogleFonts.inter(
                                   color: AppColors.text,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 13,
@@ -1493,7 +1472,7 @@ class _TopTenantsCard extends StatelessWidget {
                                   if (item.status.isNotEmpty)
                                     operationStatusLabel(item.status),
                                 ].join(' · '),
-                                style: GoogleFonts.manrope(
+                                style: GoogleFonts.inter(
                                   color: AppColors.textSoft,
                                   fontSize: 11,
                                 ),
@@ -1503,7 +1482,7 @@ class _TopTenantsCard extends StatelessWidget {
                         ),
                         Text(
                           '${item.usedMessages} msgs',
-                          style: GoogleFonts.manrope(
+                          style: GoogleFonts.inter(
                             color: AppColors.textMuted,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -1552,7 +1531,7 @@ class _RecentActivityCard extends StatelessWidget {
                             children: [
                               Text(
                                 e.summary,
-                                style: GoogleFonts.manrope(
+                                style: GoogleFonts.inter(
                                   color: AppColors.text,
                                   fontSize: 13,
                                   height: 1.35,
@@ -1563,7 +1542,7 @@ class _RecentActivityCard extends StatelessWidget {
                                 Text(
                                   DateFormat('dd/MM HH:mm')
                                       .format(e.createdAt!.toLocal()),
-                                  style: GoogleFonts.manrope(
+                                  style: GoogleFonts.inter(
                                     color: AppColors.textSoft,
                                     fontSize: 11,
                                   ),
@@ -1610,7 +1589,7 @@ class _SurfaceCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.manrope(
+                  style: GoogleFonts.inter(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
                     color: AppColors.text,
@@ -1639,7 +1618,7 @@ class _QuietEmpty extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 18),
       child: Text(
         text,
-        style: GoogleFonts.manrope(
+        style: GoogleFonts.inter(
           color: AppColors.textMuted,
           fontSize: 13,
         ),

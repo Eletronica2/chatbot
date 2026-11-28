@@ -183,7 +183,38 @@ class BillingService:
         return [plan for plan in ("starter", "growth", "pro", "enterprise", "on_demand")]
 
     def estimate_plan_mrr_cents(self, plan: str) -> int:
-        return _PLAN_PRICES_CENTS.get(plan.strip().lower(), 0)
+        """MRR estimado: prioriza catálogo V2 (fonte comercial); fallback legado."""
+        raw = (plan or "").strip().lower()
+        # Normalize legacy + commercial labels to V2 label tokens.
+        aliases = {
+            "starter": "inicial",
+            "inicial": "inicial",
+            "essencial": "essencial",
+            "growth": "crescimento",
+            "crescimento": "crescimento",
+            "pro": "profissional",
+            "professional": "profissional",
+            "profissional": "profissional",
+            "enterprise": "empresarial",
+            "empresarial": "empresarial",
+        }
+        key = aliases.get(raw, raw)
+        for item in self.v2_plans():
+            code = str(item.get("code") or "").lower()
+            label = str(item.get("label") or "").strip().lower()
+            if key and (key in code or key == label or key in label):
+                try:
+                    return int((Decimal(str(item["price"])) * 100).to_integral_value())
+                except Exception:
+                    break
+        # Fallback legado (starter/growth/pro/…)
+        legacy_key = {
+            "inicial": "starter",
+            "crescimento": "growth",
+            "profissional": "pro",
+            "empresarial": "enterprise",
+        }.get(key, raw)
+        return _PLAN_PRICES_CENTS.get(legacy_key, 0)
 
     async def create_checkout_session(
         self,

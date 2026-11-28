@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_tokens.dart';
-import '../widgets/atenda_logo.dart';
 import '../widgets/public_surface.dart';
 import 'signup_dialog.dart';
 
@@ -45,8 +44,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  /// Recuperação por e-mail NÃO existe. O reset público exige token no link.
-  /// Mantemos o atalho visível com o aviso já existente — sem inventar fluxo.
   void _onForgotPassword() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -80,76 +77,65 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 720;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          const Positioned.fill(child: LoginNetworkBackdrop()),
-          SafeArea(
-            child: Column(
-              children: [
-                Padding(
-                  padding: EdgeInsets.fromLTRB(compact ? 16 : 24, 12, compact ? 16 : 24, 0),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: BrandLockup(onTap: widget.onBackToLanding),
-                  ),
-                ),
-                Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: compact ? 20 : 24,
-                        vertical: 24,
-                      ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 420),
-                        child: _formCard(),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _formCard() {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.86),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
+    return PublicAuthShell(
+      onBrandTap: widget.onBackToLanding,
+      brandEyebrow: 'Simples. Inteligente. Sempre presente.',
+      brandTitle: 'Tecnologia que\naproxima pessoas.',
+      brandSubtitle:
+          'Entre para continuar seu atendimento, gerenciar sua equipe e acompanhar a operação.',
+      card: PublicAuthCard(
         child: Form(
           key: _formKey,
           child: Column(
-            mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Center(child: AtendaLogo(height: 40)),
-              const SizedBox(height: 28),
               Text(
-                'E-mail',
-                style: GoogleFonts.manrope(
-                  color: AppColors.textMuted,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                'ACESSO À PLATAFORMA',
+                style: GoogleFonts.inter(
+                  color: AppColors.success,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.1,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Bem-vindo de volta.',
+                style: GoogleFonts.inter(
+                  color: AppColors.text,
+                  fontSize: 28,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
                 ),
               ),
               const SizedBox(height: 6),
+              Text(
+                'Entre para acessar sua empresa.',
+                style: GoogleFonts.inter(
+                  color: AppColors.textMuted,
+                  fontSize: 14,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 22),
+              Text(
+                'E-mail',
+                style: GoogleFonts.inter(
+                  color: AppColors.text,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 7),
               TextFormField(
                 controller: _emailCtrl,
                 keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.username, AutofillHints.email],
-                style: GoogleFonts.manrope(color: AppColors.text, fontSize: 14),
+                autofillHints: const [
+                  AutofillHints.username,
+                  AutofillHints.email
+                ],
+                style: GoogleFonts.inter(color: AppColors.text, fontSize: 14),
                 decoration: publicInputDecoration(
                   hint: 'seu@email.com',
                   prefix: const Icon(Icons.mail_outline_rounded, size: 18),
@@ -157,14 +143,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 validator: (v) =>
                     v != null && v.contains('@') ? null : 'E-mail inválido',
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 15),
               Row(
                 children: [
                   Text(
                     'Senha',
-                    style: GoogleFonts.manrope(
-                      color: AppColors.textMuted,
-                      fontSize: 12,
+                    style: GoogleFonts.inter(
+                      color: AppColors.text,
+                      fontSize: 13,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -179,8 +165,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     child: Text(
                       'Esqueceu sua senha?',
-                      style: GoogleFonts.manrope(
-                        color: AppColors.primarySoft,
+                      style: GoogleFonts.inter(
+                        color: AppColors.primary,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -188,15 +174,15 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 7),
               TextFormField(
                 controller: _passwordCtrl,
                 obscureText: _obscure,
                 autofillHints: const [AutofillHints.password],
-                style: GoogleFonts.manrope(color: AppColors.text, fontSize: 14),
+                style: GoogleFonts.inter(color: AppColors.text, fontSize: 14),
                 onFieldSubmitted: (_) => _submit(),
                 decoration: publicInputDecoration(
-                  hint: '••••••••',
+                  hint: 'Sua senha',
                   prefix: const Icon(Icons.lock_outline_rounded, size: 18),
                   suffix: IconButton(
                     tooltip: _obscure ? 'Mostrar senha' : 'Ocultar senha',
@@ -228,7 +214,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(width: 8),
                   Text(
                     'Lembrar de mim',
-                    style: GoogleFonts.manrope(
+                    style: GoogleFonts.inter(
                       color: AppColors.textMuted,
                       fontSize: 12.5,
                     ),
@@ -242,17 +228,18 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 20),
               PublicPrimaryButton(
                 label: 'Entrar na plataforma',
+                icon: Icons.login_rounded,
                 onTap: _loading ? null : _submit,
                 loading: _loading,
                 expand: true,
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 18),
               Wrap(
                 alignment: WrapAlignment.center,
                 children: [
                   Text(
                     'Ainda não tem conta? ',
-                    style: GoogleFonts.manrope(
+                    style: GoogleFonts.inter(
                       color: AppColors.textMuted,
                       fontSize: 13,
                     ),
@@ -263,8 +250,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       onTap: _openSignupDialog,
                       child: Text(
                         'Cadastre-se',
-                        style: GoogleFonts.manrope(
-                          color: AppColors.primarySoft,
+                        style: GoogleFonts.inter(
+                          color: AppColors.primary,
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                         ),

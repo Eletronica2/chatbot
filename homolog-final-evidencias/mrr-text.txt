@@ -1,0 +1,56 @@
+Visão geral
+Seu resumo operacional do dia.
+Sistema
+Operacao SaaS
+OS
+Superadministrador
+OPERAÇÃO
+Resumo operacional do dia Visão geral
+Atendimento, histórico e fila de resposta Conversas
+Pedidos do WhatsApp da empresa selecionada Pedidos
+Empresas, usuários e números de WhatsApp Clientes
+Planos, uso mensal e assinatura Cobrança
+Recolher menu Recolher menu
+SÁBADO, 28 DE NOVEMBRO
+Novos interessados, empresas ativas, receita e uso em um só lugar.
+Boa tarde. Aqui está a operação da plataforma.
+Atualizar
+Empresas
+Ver leads
+Leads aguardando atendimento
+Mais recentes
+0
+Quando alguém preencher o formulário do site, aparece aqui.
+Nenhum interessado pendente. Tudo em dia.
+Novos 0
+Em contato 0
+Qualificados 0
+Convertidos 0
+Abrir leads
+Empresas ativas 2 2 clientes no total
+MRR estimado R$ 1.094,00 Estimativa pelo catalogo comercial V2 (fallback legado)
+Planos em atraso 0 Tenants com risco de bloqueio
+Mensagens no mês 0 Entradas recebidas no periodo atual
+Empresas com maior uso
+Ver empresas
+Produto Refrigerante 2L atualizado
+Atividade recente
+Inicial · Ativo
+Loja Centro Demo
+0 msgs
+28/11 14:22
+Produto Refrigerante 2L atualizado
+Pizzaria Bella Massa
+Profissional · Ativo
+0 msgs
+28/11 14:21
+Módulo Pedidos ativado
+28/11 13:43
+Categoria Pizzas criada
+28/11 13:43
+Categoria Bebidas criada
+28/11 13:43
+A
+Superadministrador
+arthurlaranjo@hotmail.com
+Sair

@@ -6,6 +6,7 @@ import '../models/conversation_group.dart';
 import '../services/auth_service.dart';
 import '../services/conversation_group_service.dart';
 import '../services/conversation_service.dart';
+import '../services/tenant_service.dart';
 import '../theme/app_motion.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_sidebar.dart';
@@ -64,6 +65,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
   String _conversationFilter = 'all';
   final TextEditingController _searchCtrl = TextEditingController();
   bool _sidebarCollapsed = false;
+  String? _workspaceDisplayName;
+
+  static const AppSidebarItem _overviewItem = AppSidebarItem(
+    id: _navHome,
+    label: 'Visão geral',
+    icon: Icons.home_rounded,
+    section: 'Operação',
+    helper: 'Resumo operacional do dia',
+  );
 
   List<AppSidebarItem> get _sidebarItems {
     final caps = authService.capabilities;
@@ -71,16 +81,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (isSuper) {
       return <AppSidebarItem>[
+        _overviewItem,
         const AppSidebarItem(
           id: _navConversations,
           label: 'Conversas',
           icon: Icons.chat_bubble_rounded,
+          section: 'Operação',
           helper: 'Atendimento, histórico e fila de resposta',
         ),
         const AppSidebarItem(
           id: _navOrders,
           label: 'Pedidos',
           icon: Icons.receipt_long_rounded,
+          section: 'Operação',
           helper: 'Pedidos do WhatsApp da empresa selecionada',
         ),
         const AppSidebarItem(
@@ -100,16 +113,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (caps.isAgentOnly) {
       return <AppSidebarItem>[
+        _overviewItem,
         const AppSidebarItem(
           id: _navConversations,
           label: 'Conversas',
           icon: Icons.chat_bubble_rounded,
+          section: 'Operação',
           helper: 'Atendimento, histórico e fila de resposta',
         ),
         AppSidebarItem(
           id: _navOrders,
           label: 'Pedidos',
           icon: Icons.receipt_long_rounded,
+          section: 'Operação',
           helper: 'Pedidos do WhatsApp e status',
           visible: caps.canViewOrders,
         ),
@@ -117,6 +133,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           id: _navQuickReplies,
           label: 'Respostas rápidas',
           icon: Icons.flash_on_rounded,
+          section: 'Atendimento',
           helper: 'Atalhos pessoais para o compositor',
           visible: caps.canManageQuickReplies,
         ),
@@ -124,11 +141,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
     }
 
     return <AppSidebarItem>[
+      _overviewItem,
       const AppSidebarItem(
         id: _navConversations,
         label: 'Conversas',
         icon: Icons.chat_bubble_rounded,
+        section: 'Operação',
         helper: 'Atendimento, histórico e fila de resposta',
+      ),
+      AppSidebarItem(
+        id: _navOrders,
+        label: 'Pedidos',
+        icon: Icons.receipt_long_rounded,
+        section: 'Operação',
+        helper: 'Pedidos do WhatsApp, status e catálogo de produtos',
+        visible: caps.canViewOrders,
       ),
       AppSidebarItem(
         id: _navAutomations,
@@ -161,14 +188,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
         section: 'Automação',
         helper: 'Disparo em massa com templates aprovados e importação XLSX',
         visible: caps.canManageTemplates,
-      ),
-      AppSidebarItem(
-        id: _navOrders,
-        label: 'Pedidos',
-        icon: Icons.receipt_long_rounded,
-        section: 'Atendimento',
-        helper: 'Pedidos do WhatsApp, status e catálogo de produtos',
-        visible: caps.canViewOrders,
       ),
       AppSidebarItem(
         id: _navGroups,
@@ -218,12 +237,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.initState();
     _futureConversations = _loadConversations();
     _loadGroups();
+    _loadWorkspaceName();
+    authService.addListener(_onAuthChanged);
+  }
+
+  void _onAuthChanged() {
+    _loadWorkspaceName();
   }
 
   @override
   void dispose() {
+    authService.removeListener(_onAuthChanged);
     _searchCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadWorkspaceName() async {
+    final friendly = authService.activeTenantDisplayName?.trim();
+    if (friendly != null && friendly.isNotEmpty) {
+      if (mounted) setState(() => _workspaceDisplayName = friendly);
+      return;
+    }
+    final tenantId = authService.tenantId?.trim();
+    if (tenantId == null || tenantId.isEmpty) return;
+    try {
+      final settings = await tenantService.fetchTenantSettings(tenantId);
+      final name = settings.tenantName.trim();
+      if (!mounted) return;
+      setState(() {
+        _workspaceDisplayName =
+            name.isNotEmpty ? name : _humanizeTenantId(tenantId);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _workspaceDisplayName = _humanizeTenantId(tenantId));
+    }
+  }
+
+  static String _humanizeTenantId(String tenantId) {
+    final parts = tenantId
+        .split(RegExp(r'[_\-]+'))
+        .where((p) => p.isNotEmpty)
+        .map(
+          (p) =>
+              '${p[0].toUpperCase()}${p.length > 1 ? p.substring(1).toLowerCase() : ''}',
+        )
+        .toList();
+    return parts.isEmpty ? tenantId : parts.join(' ');
   }
 
   Future<void> _loadGroups() async {
@@ -391,7 +451,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
       homeSelected: _selectedNav == _navHome,
       userEmail: user?.email ?? 'admin@empresa.local',
       userRole: user?.role,
-      activeTenantLabel: authService.tenantId,
+      activeTenantLabel: _workspaceDisplayName ??
+          authService.activeTenantDisplayName ??
+          _humanizeTenantId(authService.tenantId ?? ''),
       onLogout: _logout,
     );
   }
@@ -410,9 +472,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ? null
               : Drawer(
                   backgroundColor: AppColors.sidebar,
-                  width: ((MediaQuery.sizeOf(context).width * 0.86)
-                          .clamp(260, 320))
-                      .toDouble(),
+                  width: AppLayout.sidebarDrawer,
                   child: _buildSidebar(fillWidth: true),
                 ),
           body: SafeArea(
@@ -424,14 +484,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: AppColors.background,
                     child: Column(
                       children: [
-                        if (!(_selectedNav == _navConversations &&
-                            persistentSidebar))
+                        // Conversas tem título próprio (evita duplicar no mobile).
+                        if (_selectedNav != _navConversations)
                           _ShellHeader(
                             title: _pageTitle,
                             subtitle: _pageSubtitle,
-                            onRefresh: _selectedNav == _navConversations
-                                ? _refreshConversations
-                                : null,
                             onMenuTap: persistentSidebar
                                 ? null
                                 : () =>
@@ -476,7 +533,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       case _navActions:
         return 'Ações';
       case _navTemplates:
-        return 'Templates WhatsApp';
+        return 'Templates';
       case _navCampaigns:
         return 'Campanhas';
       case _navWhatsApp:
@@ -495,15 +552,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return 'Cobrança';
       case _navBillingPlan:
         return 'Plano e cobrança';
+      case _navHome:
       default:
-        return 'Início';
+        return 'Visão geral';
     }
   }
 
   String get _pageSubtitle {
     switch (_selectedNav) {
+      case _navHome:
+        return 'Seu resumo operacional do dia.';
       case _navConversations:
-        return 'Atenda com contexto, veja quem aguarda resposta e abra cada conversa como no WhatsApp Web.';
+        return 'Gerencie sua fila e acompanhe cada atendimento.';
       case _navAutomations:
         return 'Organize a jornada do cliente em etapas, mensagens e respostas de um jeito simples de editar.';
       case _navActions:
@@ -670,48 +730,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
 
     final listPane = ColoredBox(
-      color: AppColors.sidebar,
+      color: AppColors.surface,
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-            child: Row(
+            padding: const EdgeInsets.fromLTRB(15, 15, 15, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Expanded(
-                  child: Text(
-                    'Caixa de entrada',
-                    style: TextStyle(
-                      color: AppColors.text,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Caixa de entrada',
+                        style: TextStyle(
+                          color: AppColors.text,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -0.4,
+                        ),
+                      ),
                     ),
+                    IconButton(
+                      tooltip: 'Atualizar',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: _refreshConversations,
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _searchCtrl,
+                  onChanged: _onSearchChanged,
+                  decoration: const InputDecoration(
+                    isDense: true,
+                    hintText: 'Buscar conversa',
+                    prefixIcon: Icon(Icons.search_rounded, size: 18),
+                    filled: true,
+                    fillColor: Color(0xFF111A1C),
                   ),
                 ),
-                IconButton(
-                  tooltip: 'Atualizar',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _refreshConversations,
-                  icon: const Icon(Icons.refresh_rounded, size: 18),
-                ),
+                const SizedBox(height: 12),
+                filters,
               ],
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: _onSearchChanged,
-              decoration: const InputDecoration(
-                isDense: true,
-                hintText: 'Buscar conversa...',
-                prefixIcon: Icon(Icons.search_rounded, size: 18),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: filters,
           ),
           const Divider(height: 1, color: AppColors.border),
           Expanded(
@@ -759,27 +822,100 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
 
-    if (!split) {
-      return listPane;
-    }
+    final chatBody = !split
+        ? listPane
+        : Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: AppLayout.inboxWidth, child: listPane),
+              const VerticalDivider(width: 1, color: AppColors.border),
+              Expanded(
+                child: _selectedConversation == null
+                    ? const _ConversationsEmptyState()
+                    : ConversationDetailScreen(
+                        key: ValueKey<String>(_selectedConversation!.id),
+                        conversation: _selectedConversation!,
+                        embedded: true,
+                        onClose: _closeConversation,
+                        onConversationUpdated: _onConversationUpdated,
+                      ),
+              ),
+            ],
+          );
 
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(width: AppLayout.inboxWidth, child: listPane),
-        const VerticalDivider(width: 1, color: AppColors.border),
-        Expanded(
-          child: _selectedConversation == null
-              ? const _ConversationsEmptyState()
-              : ConversationDetailScreen(
-                  key: ValueKey<String>(_selectedConversation!.id),
-                  conversation: _selectedConversation!,
-                  embedded: true,
-                  onClose: _closeConversation,
-                  onConversationUpdated: _onConversationUpdated,
+    final showMenu = !AppBreakpoints.usePersistentSidebar(context);
+
+    return Padding(
+      padding: AppPageInsets.of(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (showMenu)
+                IconButton(
+                  tooltip: 'Menu',
+                  onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                  icon: const Icon(Icons.menu_rounded, color: AppColors.text),
                 ),
-        ),
-      ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Conversas',
+                      style: GoogleFonts.inter(
+                        color: AppColors.text,
+                        fontSize: MediaQuery.sizeOf(context).width <
+                                AppBreakpoints.mobile
+                            ? 25
+                            : 30,
+                        fontWeight: FontWeight.w700,
+                        height: 1.2,
+                        letterSpacing: -1.2,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Gerencie sua fila e acompanhe cada atendimento.',
+                      style: GoogleFonts.inter(
+                        color: AppColors.textMuted,
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Atualizar',
+                onPressed: _refreshConversations,
+                icon: const Icon(
+                  Icons.refresh_rounded,
+                  color: AppColors.textMuted,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Expanded(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: AppRadius.xl,
+                border: Border.all(color: AppColors.border),
+                boxShadow: AppShadows.surface,
+              ),
+              child: ClipRRect(
+                borderRadius: AppRadius.xl,
+                child: chatBody,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -790,7 +926,7 @@ class _ConversationsEmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.background,
+      color: const Color(0xFF10191B),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
@@ -837,23 +973,32 @@ class _ShellHeader extends StatelessWidget {
   const _ShellHeader({
     required this.title,
     required this.subtitle,
-    this.onRefresh,
     this.onMenuTap,
   });
 
   final String title;
   final String subtitle;
-  final VoidCallback? onRefresh;
   final VoidCallback? onMenuTap;
 
   @override
   Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final topbarH = width < AppBreakpoints.mobile
+        ? AppLayout.topbarMobile
+        : (width < AppBreakpoints.drawer
+            ? AppLayout.topbarTablet
+            : AppLayout.topbarDesktop);
+
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFF06080F).withValues(alpha: 0.55),
+      constraints: BoxConstraints(minHeight: topbarH),
+      padding: EdgeInsets.symmetric(
+        horizontal: width < AppBreakpoints.mobile ? 16 : 28,
+        vertical: 10,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.topbar,
         border: Border(
-          bottom: BorderSide(color: Colors.white.withValues(alpha: 0.05)),
+          bottom: BorderSide(color: AppColors.border),
         ),
       ),
       child: LayoutBuilder(
@@ -865,12 +1010,12 @@ class _ShellHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   color: AppColors.text,
-                  fontSize: compact ? 18 : 17,
+                  fontSize: compact ? 18 : 20,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.6,
-                  height: 1.1,
+                  height: 1.15,
                 ),
               ),
               const SizedBox(height: 4),
@@ -878,7 +1023,7 @@ class _ShellHeader extends StatelessWidget {
                 subtitle,
                 maxLines: compact ? 3 : 2,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   color: AppColors.textMuted,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w500,
@@ -909,21 +1054,9 @@ class _ShellHeader extends StatelessWidget {
                     Expanded(child: titleColumn),
                   ],
                 ),
-                if (companyChip != null || onRefresh != null) ...[
+                if (companyChip != null) ...[
                   const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      if (companyChip != null) companyChip,
-                      if (onRefresh != null)
-                        PremiumGhostPill(
-                          label: 'Atualizar',
-                          icon: Icons.refresh_rounded,
-                          onTap: onRefresh!,
-                        ),
-                    ],
-                  ),
+                  companyChip,
                 ],
               ],
             );
@@ -936,14 +1069,6 @@ class _ShellHeader extends StatelessWidget {
               if (companyChip != null) ...[
                 const SizedBox(width: 16),
                 Flexible(child: companyChip),
-              ],
-              if (onRefresh != null) ...[
-                const SizedBox(width: 10),
-                PremiumGhostPill(
-                  label: 'Atualizar',
-                  icon: Icons.refresh_rounded,
-                  onTap: onRefresh!,
-                ),
               ],
             ],
           );

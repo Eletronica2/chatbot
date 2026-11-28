@@ -5,13 +5,8 @@ import '../theme/app_motion.dart';
 import '../theme/app_tokens.dart';
 import 'atenda_logo.dart';
 
-/// Gradiente de CTA das superfícies públicas (Landing/Auth).
-/// Cyan → violet, alinhado à Landing V2 — não altera o painel operacional.
-const LinearGradient kPublicCtaGradient = LinearGradient(
-  begin: Alignment.centerLeft,
-  end: Alignment.centerRight,
-  colors: [Color(0xFF00D1FF), Color(0xFF6D28D9)],
-);
+/// Gradiente de CTA das superfícies públicas (Landing/Auth) — Design System V3.
+const LinearGradient kPublicCtaGradient = AppGradients.brand;
 
 /// Rede animada sutil para login — respeita reduced motion.
 class LoginNetworkBackdrop extends StatefulWidget {
@@ -138,13 +133,13 @@ class PublicAtmosphere extends StatelessWidget {
               ),
             ),
           ),
-          DecoratedBox(
+              DecoratedBox(
             decoration: BoxDecoration(
               gradient: RadialGradient(
                 center: const Alignment(0.95, 1.05),
                 radius: 1.2,
                 colors: [
-                  AppColors.accentSecondary.withValues(alpha: violetOpacity),
+                  AppColors.accent.withValues(alpha: violetOpacity),
                   Colors.transparent,
                 ],
               ),
@@ -161,7 +156,7 @@ class _PublicGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF252B3A).withValues(alpha: 0.28)
+      ..color = const Color(0xFFB7F5D5).withValues(alpha: 0.03)
       ..strokeWidth = 1;
     const step = 64.0;
     for (var x = 0.0; x < size.width; x += step) {
@@ -275,15 +270,15 @@ class _PublicPrimaryButtonState extends State<PublicPrimaryButton> {
               else ...[
                 Text(
                   widget.label,
-                  style: GoogleFonts.manrope(
-                    color: enabled ? Colors.white : AppColors.textSoft,
+                  style: GoogleFonts.inter(
+                    color: enabled ? AppColors.onPrimary : AppColors.textSoft,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (widget.icon != null) ...[
                   const SizedBox(width: 8),
-                  Icon(widget.icon, size: 18, color: Colors.white),
+                  Icon(widget.icon, size: 18, color: AppColors.onPrimary),
                 ],
               ],
             ],
@@ -336,7 +331,7 @@ class _PublicGhostButtonState extends State<PublicGhostButton> {
           alignment: Alignment.center,
           child: Text(
             widget.label,
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.text,
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -412,7 +407,7 @@ class PublicErrorBanner extends StatelessWidget {
             Expanded(
               child: Text(
                 text,
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   color: AppColors.danger,
                   fontSize: 12.5,
                 ),
@@ -432,32 +427,256 @@ InputDecoration publicInputDecoration({
 }) {
   return InputDecoration(
     hintText: hint,
-    hintStyle: GoogleFonts.manrope(color: AppColors.textSoft, fontSize: 14),
+    hintStyle: GoogleFonts.inter(color: AppColors.textSoft, fontSize: 14),
     filled: true,
-    fillColor: const Color(0xFF0B0E17),
+    fillColor: const Color(0xFF111A1C),
     prefixIcon: prefix,
     suffixIcon: suffix,
     contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.field),
       borderSide: const BorderSide(color: AppColors.border),
     ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.field),
       borderSide: const BorderSide(color: AppColors.border),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+      borderRadius: BorderRadius.circular(AppRadius.field),
+      borderSide: const BorderSide(color: AppColors.primary, width: 2),
     ),
     errorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(AppRadius.field),
       borderSide: const BorderSide(color: AppColors.danger),
     ),
     focusedErrorBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(8),
-      borderSide: const BorderSide(color: AppColors.danger, width: 1.4),
+      borderRadius: BorderRadius.circular(AppRadius.field),
+      borderSide: const BorderSide(color: AppColors.danger, width: 2),
     ),
-    errorStyle: GoogleFonts.manrope(color: AppColors.danger, fontSize: 12),
+    errorStyle: GoogleFonts.inter(color: AppColors.danger, fontSize: 12),
   );
+}
+
+/// Shell público V3: marca + card (login / token / invite).
+class PublicAuthShell extends StatelessWidget {
+  const PublicAuthShell({
+    super.key,
+    required this.brandEyebrow,
+    required this.brandTitle,
+    required this.brandSubtitle,
+    required this.card,
+    this.onBrandTap,
+  });
+
+  final String brandEyebrow;
+  final String brandTitle;
+  final String brandSubtitle;
+  final Widget card;
+  final VoidCallback? onBrandTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = width < AppBreakpoints.drawer;
+
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Stack(
+        children: [
+          const Positioned.fill(child: PublicAtmosphere(vivid: true)),
+          SafeArea(
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 16 : 40,
+                    24,
+                    compact ? 16 : 40,
+                    0,
+                  ),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: BrandLockup(onTap: onBrandTap),
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: compact ? 16 : 28,
+                        vertical: 30,
+                      ),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 1190),
+                        child: compact
+                            ? card
+                            : IntrinsicHeight(
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      flex: 11,
+                                      child: _AuthBrandPanel(
+                                        eyebrow: brandEyebrow,
+                                        title: brandTitle,
+                                        subtitle: brandSubtitle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 20),
+                                    Expanded(flex: 9, child: card),
+                                  ],
+                                ),
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuthBrandPanel extends StatelessWidget {
+  const _AuthBrandPanel({
+    required this.eyebrow,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String eyebrow;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 510),
+      padding: const EdgeInsets.all(35),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(25),
+        border: Border.all(color: const Color(0xFF325348)),
+        gradient: const RadialGradient(
+          center: Alignment(0.8, -0.6),
+          radius: 1.1,
+          colors: [Color(0xFF1B5642), Color(0xFF162623)],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            eyebrow.toUpperCase(),
+            style: GoogleFonts.inter(
+              color: AppColors.success,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const Spacer(),
+          const Center(child: AtendaLogo(height: 96, showWordmark: false)),
+          const Spacer(),
+          Text(
+            title,
+            style: GoogleFonts.inter(
+              color: AppColors.text,
+              fontSize: 44,
+              height: 1.12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1.6,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            subtitle,
+            style: GoogleFonts.inter(
+              color: const Color(0xFFB7CFCA),
+              fontSize: 14,
+              height: 1.55,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class PublicAuthCard extends StatelessWidget {
+  const PublicAuthCard({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(28, 30, 28, 28),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
+        boxShadow: AppShadows.overlay,
+      ),
+      child: child,
+    );
+  }
+}
+
+class PublicSecondaryButton extends StatefulWidget {
+  const PublicSecondaryButton({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.expand = false,
+  });
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool expand;
+
+  @override
+  State<PublicSecondaryButton> createState() => _PublicSecondaryButtonState();
+}
+
+class _PublicSecondaryButtonState extends State<PublicSecondaryButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = widget.onTap != null;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: AppMotion.hoverOf(context),
+          height: 48,
+          width: widget.expand ? double.infinity : null,
+          padding: const EdgeInsets.symmetric(horizontal: 19),
+          decoration: BoxDecoration(
+            color: _hover && enabled
+                ? AppColors.surfaceHover
+                : AppColors.surfaceElevated,
+            borderRadius: BorderRadius.circular(AppRadius.button),
+            border: Border.all(
+              color: _hover ? AppColors.borderInteractive : AppColors.border,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            widget.label,
+            style: GoogleFonts.inter(
+              color: AppColors.text,
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

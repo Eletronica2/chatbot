@@ -87,34 +87,13 @@ class _TokenActionScreenState extends State<TokenActionScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 720;
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Stack(
-        children: [
-          const Positioned.fill(child: PublicAtmosphere()),
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.all(compact ? 20 : 24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 440),
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: AppColors.surface.withValues(alpha: 0.86),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(28, 32, 28, 28),
-                      child: _done ? _buildSuccessState() : _buildFormState(),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+    return PublicAuthShell(
+      onBrandTap: widget.onBackToLogin,
+      brandEyebrow: 'Segurança e confiança',
+      brandTitle: _isInvite ? 'Bem-vindo à equipe.' : 'Recupere seu acesso.',
+      brandSubtitle: 'Um espaço seguro para gerenciar seu atendimento.',
+      card: PublicAuthCard(
+        child: _done ? _buildSuccessState() : _buildFormState(),
       ),
     );
   }
@@ -126,25 +105,31 @@ class _TokenActionScreenState extends State<TokenActionScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Center(child: BrandLockup(markSize: 36, fontSize: 20)),
-          const SizedBox(height: 22),
+          Text(
+            'ACESSO À PLATAFORMA',
+            style: GoogleFonts.inter(
+              color: AppColors.success,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 10),
           Text(
             _title,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.text,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.4,
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.8,
             ),
           ),
           const SizedBox(height: 6),
           Text(
             _subtitle,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.textMuted,
-              fontSize: 13,
+              fontSize: 14,
               height: 1.5,
             ),
           ),
@@ -152,23 +137,24 @@ class _TokenActionScreenState extends State<TokenActionScreen> {
             const SizedBox(height: 16),
             const PublicErrorBanner(text: 'Token inválido ou ausente no link.'),
           ],
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
           Text(
             'Nova senha',
-            style: GoogleFonts.manrope(
-              color: AppColors.textMuted,
-              fontSize: 12,
+            style: GoogleFonts.inter(
+              color: AppColors.text,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 7),
           TextFormField(
             controller: _passwordCtrl,
             obscureText: _obscurePassword,
             enabled: !_tokenMissing,
-            style: GoogleFonts.manrope(color: AppColors.text, fontSize: 14),
+            style: GoogleFonts.inter(color: AppColors.text, fontSize: 14),
             decoration: publicInputDecoration(
               hint: 'Digite sua nova senha',
+              prefix: const Icon(Icons.lock_outline_rounded, size: 18),
               suffix: IconButton(
                 tooltip: _obscurePassword ? 'Mostrar senha' : 'Ocultar senha',
                 onPressed: () =>
@@ -189,23 +175,24 @@ class _TokenActionScreenState extends State<TokenActionScreen> {
               return null;
             },
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 15),
           Text(
-            'Confirmar senha',
-            style: GoogleFonts.manrope(
-              color: AppColors.textMuted,
-              fontSize: 12,
+            'Confirme a senha',
+            style: GoogleFonts.inter(
+              color: AppColors.text,
+              fontSize: 13,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 7),
           TextFormField(
             controller: _confirmCtrl,
             obscureText: _obscureConfirm,
             enabled: !_tokenMissing,
-            style: GoogleFonts.manrope(color: AppColors.text, fontSize: 14),
+            style: GoogleFonts.inter(color: AppColors.text, fontSize: 14),
             decoration: publicInputDecoration(
               hint: 'Repita a senha',
+              prefix: const Icon(Icons.lock_outline_rounded, size: 18),
               suffix: IconButton(
                 tooltip: _obscureConfirm ? 'Mostrar senha' : 'Ocultar senha',
                 onPressed: () =>
@@ -233,23 +220,16 @@ class _TokenActionScreenState extends State<TokenActionScreen> {
           const SizedBox(height: 22),
           PublicPrimaryButton(
             label: _primaryLabel,
+            icon: Icons.check_rounded,
             loading: _loading,
             onTap: _loading || _tokenMissing ? null : _submit,
             expand: true,
           ),
-          const SizedBox(height: 14),
-          Center(
-            child: TextButton(
-              onPressed: widget.onBackToLogin,
-              child: Text(
-                'Voltar para o login',
-                style: GoogleFonts.manrope(
-                  color: AppColors.textMuted,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
+          const SizedBox(height: 12),
+          PublicSecondaryButton(
+            label: 'Voltar para o login',
+            onTap: widget.onBackToLogin,
+            expand: true,
           ),
         ],
       ),
@@ -264,7 +244,7 @@ class _TokenActionScreenState extends State<TokenActionScreen> {
           width: 64,
           height: 64,
           decoration: BoxDecoration(
-            color: AppColors.success.withValues(alpha: 0.14),
+            color: AppColors.successSurface,
             shape: BoxShape.circle,
             border: Border.all(color: AppColors.success.withValues(alpha: 0.35)),
           ),
@@ -274,7 +254,7 @@ class _TokenActionScreenState extends State<TokenActionScreen> {
         Text(
           _isInvite ? 'Acesso liberado' : 'Senha redefinida',
           textAlign: TextAlign.center,
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.inter(
             color: AppColors.text,
             fontSize: 22,
             fontWeight: FontWeight.w700,
@@ -286,7 +266,7 @@ class _TokenActionScreenState extends State<TokenActionScreen> {
               ? 'Seu acesso foi ativado. Agora você já pode entrar no painel com o e-mail convidado.'
               : 'Sua nova senha foi salva com sucesso. Entre novamente no painel para continuar.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.inter(
             color: AppColors.textMuted,
             fontSize: 13,
             height: 1.55,
@@ -303,4 +283,3 @@ class _TokenActionScreenState extends State<TokenActionScreen> {
     );
   }
 }
-

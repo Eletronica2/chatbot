@@ -522,7 +522,7 @@ class _TemplateDispatchScreenState extends State<TemplateDispatchScreen> {
               ),
               const SizedBox(height: 4),
               const Text(
-                'Modelos oficiais da Meta neste tenant. Disparo pontual de teste.',
+                'Crie modelos e acompanhe a aprovação na Meta. Disparo pontual de teste.',
                 style: TextStyle(
                   color: AppColors.textMuted,
                   fontSize: 12,

@@ -332,6 +332,7 @@ class _TemplateWizardDialogState extends State<_TemplateWizardDialog> {
     final maxDialogH = (view.height - 40).clamp(480.0, 720.0);
     return Dialog(
       backgroundColor: AppColors.surface,
+      shape: RoundedRectangleBorder(borderRadius: AppRadius.xl),
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: wide ? 1180 : 560, maxHeight: maxDialogH),
@@ -344,11 +345,12 @@ class _TemplateWizardDialogState extends State<_TemplateWizardDialog> {
                 children: [
                   const Expanded(
                     child: Text(
-                      'Novo template WhatsApp',
+                      'Novo template',
                       style: TextStyle(
                         color: AppColors.text,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
                       ),
                     ),
                   ),
@@ -498,17 +500,35 @@ class _TemplateWizardDialogState extends State<_TemplateWizardDialog> {
         return listView([
             DropdownButtonFormField<String>(
               value: _accountKey,
+              isExpanded: true,
               dropdownColor: AppColors.surfaceAlt,
               decoration: const InputDecoration(labelText: 'Conta WhatsApp (WABA)'),
+              selectedItemBuilder: (context) => widget.accounts
+                  .map(
+                    (a) => Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        a.displayPhoneNumber.isNotEmpty
+                            ? '${a.displayPhoneNumber}${a.isDefault ? ' (padrão)' : ''}'
+                            : a.accountKey,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  )
+                  .toList(),
               items: widget.accounts
                   .map(
                     (a) => DropdownMenuItem(
                       value: a.accountKey,
                       child: Text(
                         a.displayPhoneNumber.isNotEmpty
-                            ? '${a.displayPhoneNumber}\nWABA ${a.accountKey}'
-                            : 'WABA ${a.accountKey}',
-                        style: const TextStyle(height: 1.3),
+                            ? '${a.displayPhoneNumber} · ${a.accountKey}${a.isDefault ? ' (padrão)' : ''}'
+                            : a.accountKey,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 13, height: 1.25),
                       ),
                     ),
                   )
@@ -737,12 +757,15 @@ class _ButtonRow extends StatelessWidget {
     if (currentType != data.type) {
       data.type = currentType;
     }
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      color: AppColors.surfaceAlt,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: AppRadius.md,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
           children: [
             DropdownButtonFormField<String>(
               value: currentType,
@@ -803,7 +826,6 @@ class _ButtonRow extends StatelessWidget {
               child: IconButton(onPressed: onRemove, icon: const Icon(Icons.delete_outline)),
             ),
           ],
-        ),
       ),
     );
   }

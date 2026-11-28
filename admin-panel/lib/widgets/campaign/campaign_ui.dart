@@ -148,7 +148,8 @@ class CampaignMetricsStrip extends StatelessWidget {
 
   Widget _metricRow(double maxWidth, List<Widget> children) {
     final cols = _columnsFor(maxWidth);
-    const cardH = 136.0;
+    // Altura mínima segura p/ ícone + rótulo + valor + helper (evita overflow).
+    const cardH = 152.0;
     final gap = AppSpacing.sm;
     final cellW = (maxWidth - gap * (cols - 1)) / cols;
     return Wrap(
@@ -263,7 +264,7 @@ class CampaignSendBlockBanner extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: GoogleFonts.manrope(
+                  style: GoogleFonts.inter(
                     fontWeight: FontWeight.w700,
                     color: AppColors.text,
                     fontSize: 14,

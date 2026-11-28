@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_motion.dart';
 import '../theme/app_tokens.dart';
@@ -81,40 +82,37 @@ class AppSidebar extends StatelessWidget {
         if (!rail) {
           children.add(
             Padding(
-              padding: EdgeInsets.fromLTRB(6, children.isEmpty ? 0 : 12, 6, 6),
+              padding: EdgeInsets.fromLTRB(11, children.isEmpty ? 0 : 16, 11, 6),
               child: Text(
                 section.toUpperCase(),
-                style: const TextStyle(
+                style: GoogleFonts.inter(
                   color: AppColors.textSoft,
                   fontSize: 10,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 0.55,
+                  letterSpacing: 1.3,
                 ),
               ),
             ),
           );
         } else if (children.isNotEmpty) {
           children.add(
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 10),
-              child: Divider(
-                height: 1,
-                color: AppColors.border.withValues(alpha: 0.7),
-              ),
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+              child: Divider(height: 1, color: AppColors.border),
             ),
           );
         }
       } else if (!hasSection && !sawSection && children.isEmpty && !rail) {
         children.add(
-          const Padding(
-            padding: EdgeInsets.fromLTRB(6, 0, 6, 10),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(11, 0, 11, 6),
             child: Text(
-              'Navegação principal',
-              style: TextStyle(
+              'PRINCIPAL',
+              style: GoogleFonts.inter(
                 color: AppColors.textSoft,
-                fontSize: 11,
+                fontSize: 10,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 0.4,
+                letterSpacing: 1.3,
               ),
             ),
           ),
@@ -139,7 +137,7 @@ class AppSidebar extends StatelessWidget {
     final rail = !fillWidth && collapsed;
     final width = fillWidth
         ? double.infinity
-        : (rail ? AppLayout.sidebarCollapsed : AppLayout.sidebarExpanded);
+        : AppLayout.sidebarWidth(context, collapsed: rail);
 
     return AnimatedContainer(
       duration: AppMotion.sidebarOf(context),
@@ -149,46 +147,237 @@ class AppSidebar extends StatelessWidget {
       decoration: const BoxDecoration(
         color: AppColors.sidebar,
         border: Border(
-          right: BorderSide(color: Color(0xFF242938)),
+          right: BorderSide(color: AppColors.border),
         ),
       ),
-      child: Column(
-        children: [
-          _SidebarBrand(
-            selected: homeSelected,
-            onTap: onHomeTap,
-            collapsed: rail,
-            onToggleCollapsed: fillWidth || onCollapsedChanged == null
-                ? null
-                : () => onCollapsedChanged!(!collapsed),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(rail ? 4 : 8, 0, rail ? 4 : 8, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ..._buildNavChildren(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          rail ? 10 : 14,
+          rail ? 20 : 25,
+          rail ? 10 : 14,
+          14,
+        ),
+        child: Column(
+          children: [
+            _SidebarBrand(
+              selected: homeSelected,
+              onTap: onHomeTap,
+              collapsed: rail,
+            ),
+            if (!rail) ...[
+              const SizedBox(height: 8),
+              _WorkspaceCard(
+                tenantLabel: activeTenantLabel,
+                role: userRole,
+              ),
+              const SizedBox(height: 19),
+            ] else
+              const SizedBox(height: 16),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _buildNavChildren(
                     visibleItems: visibleItems,
                     selectedId: selectedId,
                     rail: rail,
                     onNavItemTap: onNavItemTap,
                   ),
-                ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            DecoratedBox(
+              decoration: const BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: AppColors.border),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Column(
+                  children: [
+                    if (!fillWidth && onCollapsedChanged != null)
+                      _CollapseButton(
+                        collapsed: rail,
+                        onTap: () => onCollapsedChanged!(!collapsed),
+                      ),
+                    if (!fillWidth && onCollapsedChanged != null)
+                      const SizedBox(height: 8),
+                    _UserFooter(
+                      email: userEmail,
+                      role: userRole,
+                      tenantLabel: activeTenantLabel,
+                      onLogout: onLogout,
+                      collapsed: rail,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkspaceCard extends StatelessWidget {
+  const _WorkspaceCard({this.tenantLabel, this.role});
+
+  final String? tenantLabel;
+  final String? role;
+
+  @override
+  Widget build(BuildContext context) {
+    final tenant = (tenantLabel ?? '').trim();
+    final title = tenant.isEmpty || tenant.toLowerCase() == 'default'
+        ? 'Espaço de trabalho'
+        : tenant;
+    final subtitle = role != null && role!.trim().isNotEmpty
+        ? _humanizeRoleLabel(role)
+        : 'Contexto ativo';
+    final initials = title.isNotEmpty
+        ? title
+            .split(RegExp(r'\s+'))
+            .where((p) => p.isNotEmpty)
+            .take(2)
+            .map((p) => p[0].toUpperCase())
+            .join()
+        : 'AA';
+
+    return Container(
+      constraints: const BoxConstraints(minHeight: 58),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.workspace,
+        borderRadius: AppRadius.lg,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.sm,
+              gradient: AppGradients.brandFold,
+            ),
+            child: Text(
+              initials,
+              style: GoogleFonts.inter(
+                color: AppColors.onPrimary,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(rail ? 6 : 10, 0, rail ? 6 : 10, 12),
-            child: _UserFooter(
-              email: userEmail,
-              role: userRole,
-              tenantLabel: activeTenantLabel,
-              onLogout: onLogout,
-              collapsed: rail,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    color: AppColors.text,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.inter(
+                    color: AppColors.textMuted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _CollapseButton extends StatefulWidget {
+  const _CollapseButton({required this.collapsed, required this.onTap});
+
+  final bool collapsed;
+  final VoidCallback onTap;
+
+  @override
+  State<_CollapseButton> createState() => _CollapseButtonState();
+}
+
+class _CollapseButtonState extends State<_CollapseButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = widget.collapsed ? 'Expandir menu' : 'Recolher menu';
+    return Tooltip(
+      message: label,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: InkWell(
+          key: ValueKey<String>(
+            widget.collapsed ? 'sidebar-expand' : 'sidebar-collapse',
+          ),
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(AppRadius.button),
+          child: AnimatedContainer(
+            duration: AppMotion.hoverOf(context),
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: 42),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.collapsed ? 0 : 11,
+              vertical: 10,
+            ),
+            decoration: BoxDecoration(
+              color: _hovered ? AppColors.navHover : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.button),
+              border: Border.all(
+                color: _hovered ? AppColors.borderInteractive : Colors.transparent,
+              ),
+            ),
+            child: widget.collapsed
+                ? const Center(
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.textMuted,
+                      size: 20,
+                    ),
+                  )
+                : Row(
+                    children: [
+                      Icon(
+                        Icons.chevron_left_rounded,
+                        color: AppColors.textMuted,
+                        size: AppLayout.iconNavigation,
+                      ),
+                      const SizedBox(width: 11),
+                      Text(
+                        label,
+                        style: GoogleFonts.inter(
+                          color: AppColors.textMuted,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
+        ),
       ),
     );
   }
@@ -199,13 +388,11 @@ class _SidebarBrand extends StatefulWidget {
     this.onTap,
     required this.selected,
     required this.collapsed,
-    this.onToggleCollapsed,
   });
 
   final VoidCallback? onTap;
   final bool selected;
   final bool collapsed;
-  final VoidCallback? onToggleCollapsed;
 
   @override
   State<_SidebarBrand> createState() => _SidebarBrandState();
@@ -216,99 +403,29 @@ class _SidebarBrandState extends State<_SidebarBrand> {
 
   @override
   Widget build(BuildContext context) {
-    final mark = const AtendaLogo(height: 28, showWordmark: false);
-
-    if (widget.collapsed) {
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
-        child: Column(
-          children: [
-            Tooltip(
-              message: 'Início',
-              child: InkWell(
-                onTap: widget.onTap,
-                borderRadius: AppRadius.md,
-                child: SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: Center(child: mark),
-                ),
-              ),
-            ),
-            if (widget.onToggleCollapsed != null) ...[
-              const SizedBox(height: 4),
-              Semantics(
-                button: true,
-                label: 'Expandir menu',
-                child: IconButton(
-                  key: const ValueKey<String>('sidebar-expand'),
-                  tooltip: 'Expandir menu',
-                  visualDensity: VisualDensity.compact,
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 48, minHeight: 40),
-                  onPressed: widget.onToggleCollapsed,
-                  icon: const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
-                    size: 22,
-                  ),
-                ),
-              ),
-            ],
-          ],
-        ),
-      );
-    }
+    final mark = AtendaLogo(
+      height: widget.collapsed ? 36 : 40,
+      showWordmark: !widget.collapsed,
+    );
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 12, 6, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          MouseRegion(
-            onEnter: (_) => setState(() => _hovered = true),
-            onExit: (_) => setState(() => _hovered = false),
-            child: AnimatedContainer(
-              duration: AppMotion.hoverOf(context),
-              padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-              decoration: BoxDecoration(
-                borderRadius: AppRadius.lg,
-                // Neutro: não competir com item de navegação selecionado.
-                border: Border.all(
-                  color: _hovered ? AppColors.borderSubtle : Colors.transparent,
-                ),
-                color: _hovered
-                    ? AppColors.surface.withValues(alpha: 0.4)
-                    : Colors.transparent,
-              ),
-              child: GestureDetector(
-                onTap: widget.onTap,
-                child: const Align(
-                  alignment: Alignment.centerLeft,
-                  child: AtendaLogo(height: 28, showWordmark: true),
-                ),
-              ),
+      padding: EdgeInsets.fromLTRB(widget.collapsed ? 0 : 10, 0, widget.collapsed ? 0 : 10, 18),
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: InkWell(
+          onTap: widget.onTap,
+          borderRadius: AppRadius.md,
+          child: AnimatedOpacity(
+            duration: AppMotion.hoverOf(context),
+            opacity: _hovered || widget.selected ? 1 : 0.96,
+            child: Align(
+              alignment:
+                  widget.collapsed ? Alignment.center : Alignment.centerLeft,
+              child: mark,
             ),
           ),
-          if (widget.onToggleCollapsed != null)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Semantics(
-                button: true,
-                label: 'Recolher menu',
-                child: IconButton(
-                  key: const ValueKey<String>('sidebar-collapse'),
-                  tooltip: 'Recolher menu',
-                  visualDensity: VisualDensity.compact,
-                  onPressed: widget.onToggleCollapsed,
-                  icon: const Icon(
-                    Icons.chevron_left_rounded,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ),
-            ),
-        ],
+        ),
       ),
     );
   }
@@ -344,7 +461,7 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
             : widget.item.label);
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 2),
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: MouseRegion(
         onEnter: (_) => setState(() => _hovering = true),
         onExit: (_) => setState(() => _hovering = false),
@@ -353,67 +470,53 @@ class _SidebarNavItemState extends State<_SidebarNavItem> {
           waitDuration: const Duration(milliseconds: 400),
           child: InkWell(
             onTap: widget.onTap,
-            borderRadius: AppRadius.lg,
+            borderRadius: BorderRadius.circular(9),
             child: AnimatedContainer(
               duration: AppMotion.hoverOf(context),
-              height: 40,
+              constraints: const BoxConstraints(minHeight: 42),
               padding: EdgeInsets.symmetric(
-                horizontal: widget.collapsed ? 0 : 8,
+                horizontal: widget.collapsed ? 0 : 11,
+                vertical: 10,
               ),
               decoration: BoxDecoration(
                 color: selected
-                    ? AppColors.primary.withValues(alpha: 0.12)
-                    : (_hovering
-                        ? AppColors.surfaceAlt.withValues(alpha: 0.55)
-                        : Colors.transparent),
-                borderRadius: AppRadius.md,
-                border: Border.all(
-                  color: selected
-                      ? AppColors.primary.withValues(alpha: 0.28)
-                      : Colors.transparent,
-                ),
+                    ? AppColors.navActive
+                    : (_hovering ? AppColors.navHover : Colors.transparent),
+                borderRadius: BorderRadius.circular(9),
               ),
               child: widget.collapsed
                   ? Center(
                       child: Icon(
                         widget.item.icon,
-                        size: 20,
+                        size: AppLayout.iconNavigation,
                         color: selected
-                            ? AppColors.primarySoft
+                            ? AppColors.primary
                             : AppColors.textMuted,
                       ),
                     )
                   : Row(
                       children: [
-                        Container(
-                          width: 3,
-                          height: 18,
-                          margin: const EdgeInsets.only(right: 9),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? AppColors.primary
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                        ),
                         Icon(
                           widget.item.icon,
-                          size: 20,
+                          size: AppLayout.iconNavigation,
                           color: selected
-                              ? AppColors.primarySoft
+                              ? AppColors.primary
                               : AppColors.textMuted,
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 11),
                         Expanded(
                           child: Text(
                             widget.item.label,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppColors.text,
-                              fontSize: 13.5,
-                              fontWeight:
-                                  selected ? FontWeight.w700 : FontWeight.w600,
+                            style: GoogleFonts.inter(
+                              color: selected
+                                  ? AppColors.primary
+                                  : (_hovering
+                                      ? AppColors.text
+                                      : AppColors.textMuted),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ),
@@ -446,19 +549,19 @@ class _UserFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final seed = email.isNotEmpty ? email[0].toUpperCase() : 'A';
     final avatar = Container(
-      width: collapsed ? 34 : 28,
-      height: collapsed ? 34 : 28,
+      width: collapsed ? 34 : 34,
+      height: collapsed ? 34 : 34,
       decoration: BoxDecoration(
-        borderRadius: AppRadius.md,
-        color: AppColors.surfaceSoft,
-        border: Border.all(color: AppColors.borderSubtle),
+        borderRadius: AppRadius.sm,
+        color: AppColors.infoSurface,
+        border: Border.all(color: AppColors.border),
       ),
       alignment: Alignment.center,
       child: Text(
         seed,
-        style: TextStyle(
-          color: AppColors.textMuted,
-          fontSize: collapsed ? 13 : 12,
+        style: GoogleFonts.inter(
+          color: AppColors.info,
+          fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
       ),
@@ -486,43 +589,33 @@ class _UserFooter extends StatelessWidget {
       );
     }
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 2, 6),
-      decoration: BoxDecoration(
-        color: AppColors.surface.withValues(alpha: 0.55),
-        borderRadius: AppRadius.md,
-        border: Border.all(color: AppColors.borderSubtle),
-      ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(5, 7, 0, 7),
       child: Row(
         children: [
           avatar,
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  email,
+                  _humanizeRoleLabel(role),
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textMuted,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                  style: GoogleFonts.inter(
+                    color: AppColors.text,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 1),
                 Text(
-                  () {
-                    final tenant = tenantLabel?.trim() ?? '';
-                    if (tenant.isEmpty || tenant.toLowerCase() == 'default') {
-                      return _humanizeRoleLabel(role);
-                    }
-                    return tenant;
-                  }(),
+                  email,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.textSoft,
-                    fontSize: 10,
+                  style: GoogleFonts.inter(
+                    color: AppColors.textMuted,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],

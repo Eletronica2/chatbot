@@ -34,44 +34,50 @@ class AuthService extends ChangeNotifier {
 
   Future<void> restoreSession() async {
     _lastError = null;
+    try {
+      await _restoreSessionBody().timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      await _clearStoredSession();
+    } catch (_) {
+      await _clearStoredSession();
+    }
+  }
+
+  Future<void> _restoreSessionBody() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_storageKey);
     if (raw == null || raw.trim().isEmpty) {
       return;
     }
 
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map<String, dynamic>) {
-        await _clearStoredSession();
-        return;
-      }
-
-      final storedUser = AppUser.fromStorageJson(decoded);
-      if (storedUser.accessToken.isEmpty) {
-        await _clearStoredSession();
-        return;
-      }
-
-      final currentUser = await _fetchCurrentUser(storedUser.accessToken);
-      if (currentUser == null) {
-        await _clearStoredSession();
-        return;
-      }
-
-      _user = currentUser;
-      final storedTenantId = prefs.getString(_selectedTenantKey);
-      _selectedTenantId = isSuperadmin
-          ? (storedTenantId?.trim().isNotEmpty == true
-              ? storedTenantId!.trim()
-              : currentUser.tenantId)
-          : currentUser.tenantId;
-      _selectedTenantDisplayName = null;
-      await _persistSession(currentUser);
-      notifyListeners();
-    } catch (_) {
+    final decoded = jsonDecode(raw);
+    if (decoded is! Map<String, dynamic>) {
       await _clearStoredSession();
+      return;
     }
+
+    final storedUser = AppUser.fromStorageJson(decoded);
+    if (storedUser.accessToken.isEmpty) {
+      await _clearStoredSession();
+      return;
+    }
+
+    final currentUser = await _fetchCurrentUser(storedUser.accessToken);
+    if (currentUser == null) {
+      await _clearStoredSession();
+      return;
+    }
+
+    _user = currentUser;
+    final storedTenantId = prefs.getString(_selectedTenantKey);
+    _selectedTenantId = isSuperadmin
+        ? (storedTenantId?.trim().isNotEmpty == true
+            ? storedTenantId!.trim()
+            : currentUser.tenantId)
+        : currentUser.tenantId;
+    _selectedTenantDisplayName = null;
+    await _persistSession(currentUser);
+    notifyListeners();
   }
 
   Future<bool> login(String email, String password) async {

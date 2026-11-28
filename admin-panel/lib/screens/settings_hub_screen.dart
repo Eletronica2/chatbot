@@ -227,7 +227,7 @@ class _SettingsHubScreenState extends State<SettingsHubScreen> {
                           const AppStatusChip(
                             label: 'Configurações gerais',
                             icon: Icons.tune_rounded,
-                            backgroundColor: Color(0xFF1A2540),
+                            backgroundColor: AppColors.infoSurface,
                             foregroundColor: AppColors.primarySoft,
                           ),
                           const SizedBox(height: AppSpacing.md),

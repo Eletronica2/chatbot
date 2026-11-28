@@ -60,7 +60,7 @@ class WhatsAppCampaignService:
     def _blocked_message(self, code: str | None, *, sub_status: str = "") -> str:
         status = (sub_status or "").strip().lower()
         if code == "campaign_disabled":
-            return "Envios de campanha desativados neste ambiente (CAMPAIGN_SEND_ENABLED=false)."
+            return "Envios de campanha estão temporariamente desativados neste ambiente."
         if code == "message_limit_reached":
             return "Limite mensal de uso do software Atende Ai atingido. Aguarde o próximo ciclo ou faça upgrade do plano."
         if code == "subscription_inactive":

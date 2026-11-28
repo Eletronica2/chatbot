@@ -891,18 +891,14 @@ class _PremiumFilterChipState extends State<PremiumFilterChip> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: AppDurations.fast,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
             color: active
-                ? AppColors.primaryMuted
-                : (_hovered
-                    ? AppColors.surfaceAlt.withValues(alpha: 0.72)
-                    : AppColors.background.withValues(alpha: 0.35)),
-            borderRadius: AppRadius.pill,
+                ? const Color(0xFF203E34)
+                : (_hovered ? AppColors.navHover : Colors.transparent),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: active
-                  ? AppColors.primary.withValues(alpha: 0.45)
-                  : AppColors.borderSubtle.withValues(alpha: 0.62),
+              color: active ? const Color(0xFF365B4E) : Colors.transparent,
             ),
           ),
           child: Row(
@@ -912,7 +908,7 @@ class _PremiumFilterChipState extends State<PremiumFilterChip> {
                 Icon(
                   widget.icon,
                   size: 13,
-                  color: active ? AppColors.accentBlue : AppColors.textSoft,
+                  color: active ? AppColors.primary : AppColors.textMuted,
                 ),
                 const SizedBox(width: 7),
               ],
@@ -920,8 +916,8 @@ class _PremiumFilterChipState extends State<PremiumFilterChip> {
                 widget.label,
                 style: GoogleFonts.inter(
                   fontSize: 12,
-                  fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                  color: active ? AppColors.text : AppColors.textMuted,
+                  fontWeight: FontWeight.w600,
+                  color: active ? AppColors.primary : AppColors.textMuted,
                 ),
               ),
             ],
@@ -1107,13 +1103,13 @@ class _PremiumPillState extends State<PremiumPill> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (widget.icon != null) ...[
-                Icon(widget.icon, color: Colors.white, size: _iconSize()),
+                Icon(widget.icon, color: AppColors.onPrimary, size: _iconSize()),
                 const SizedBox(width: 8),
               ],
               Text(
                 widget.label,
                 style: GoogleFonts.inter(
-                  color: Colors.white,
+                  color: AppColors.onPrimary,
                   fontSize: _fontSize(),
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.1,
@@ -1271,16 +1267,16 @@ class _PremiumAccentButtonState extends State<PremiumAccentButton> {
       decoration: BoxDecoration(
         gradient: disabled
             ? const LinearGradient(
-                colors: [Color(0xFF3A3F4D), Color(0xFF2A2F3B)],
+                colors: [AppColors.surfaceHover, AppColors.surfaceElevated],
               )
-            : AppGradients.premiumOrange,
-        borderRadius: BorderRadius.circular(12),
+            : AppGradients.brand,
+        borderRadius: BorderRadius.circular(AppRadius.button),
         boxShadow: disabled
             ? const []
             : [
                 BoxShadow(
-                  color: AppColors.primary.withValues(alpha: _hovered ? 0.55 : 0.32),
-                  blurRadius: _hovered ? 28 : 18,
+                  color: AppColors.primary.withValues(alpha: _hovered ? 0.45 : 0.22),
+                  blurRadius: _hovered ? 22 : 16,
                   spreadRadius: _hovered ? -4 : -8,
                   offset: const Offset(0, 6),
                 ),
@@ -1294,7 +1290,7 @@ class _PremiumAccentButtonState extends State<PremiumAccentButton> {
           if (widget.icon != null) ...[
             Icon(
               widget.icon,
-              color: Colors.white,
+              color: AppColors.onPrimary,
               size: widget.dense ? 14 : 16,
             ),
             const SizedBox(width: 8),
@@ -1302,7 +1298,7 @@ class _PremiumAccentButtonState extends State<PremiumAccentButton> {
           Text(
             widget.label,
             style: GoogleFonts.inter(
-              color: Colors.white,
+              color: AppColors.onPrimary,
               fontSize: widget.dense ? 12.5 : 13.5,
               fontWeight: FontWeight.w700,
               letterSpacing: -0.1,
@@ -1323,7 +1319,7 @@ class _PremiumAccentButtonState extends State<PremiumAccentButton> {
   }
 }
 
-/// Headline com palavra destacada em gradiente laranja.
+/// Headline com palavra destacada em gradiente da marca.
 class PremiumGradientHeadline extends StatelessWidget {
   const PremiumGradientHeadline({
     super.key,
@@ -1361,9 +1357,8 @@ class PremiumGradientHeadline extends StatelessWidget {
               fontWeight: FontWeight.w800,
               letterSpacing: -1.2,
               foreground: Paint()
-                ..shader = const LinearGradient(
-                  colors: [Color(0xFFFB923C), Color(0xFFEA580C)],
-                ).createShader(const Rect.fromLTWH(0, 0, 400, 60)),
+                ..shader = AppGradients.brand
+                    .createShader(const Rect.fromLTWH(0, 0, 400, 60)),
             ),
           ),
           if (after.isNotEmpty) TextSpan(text: after),

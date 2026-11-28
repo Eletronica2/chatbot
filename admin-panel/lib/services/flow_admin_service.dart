@@ -275,6 +275,7 @@ class FlowAdminService {
     required String message,
     String? phoneNumber,
     String? flowName,
+    DateTime? simulatedAt,
   }) async {
     final payload = <String, dynamic>{
       'tenant_id': tenantId,
@@ -285,6 +286,9 @@ class FlowAdminService {
     }
     if (flowName != null && flowName.trim().isNotEmpty) {
       payload['flow_name'] = flowName.trim();
+    }
+    if (simulatedAt != null) {
+      payload['simulated_at'] = simulatedAt.toUtc().toIso8601String();
     }
 
     debugPrint('FLOW_ADMIN_SERVICE: Sending POST to /api/v1/simulation/send with payload: $payload');

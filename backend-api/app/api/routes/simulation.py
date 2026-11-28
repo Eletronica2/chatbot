@@ -25,6 +25,8 @@ class SimulationSendPayload(BaseModel):
     phone_number: Optional[str] = None
     phone_number_id: Optional[str] = None
     display_phone_number: Optional[str] = None
+    # Dia/horário isolado para homologar dentro/fora do expediente (sem efeitos reais).
+    simulated_at: Optional[datetime] = None
 
 
 class SimulationSendResponse(BaseModel):
@@ -58,10 +60,12 @@ async def simulation_send(
 
     phone_number = (payload.phone_number or "simulation-user").strip()
     
-    metadata = {"source": "admin_simulation"}
+    metadata: Dict[str, Any] = {"source": "admin_simulation"}
     if payload.flow_name:
         metadata["flow"] = payload.flow_name
-        
+    if payload.simulated_at is not None:
+        metadata["simulated_at"] = payload.simulated_at.isoformat()
+
     incoming = NormalizedMessage(
         message_id=f"sim-{uuid4().hex[:12]}",
         tenant_id=target_tenant_id,

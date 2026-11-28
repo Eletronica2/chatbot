@@ -161,7 +161,7 @@ class DashboardService:
                 DashboardKpi(
                     label="MRR estimado",
                     value=self._format_money(estimated_mrr),
-                    helper="Baseado no catalogo interno de planos",
+                    helper="Estimativa pelo catalogo comercial V2 (fallback legado)",
                     tone="accent",
                 ),
             ]

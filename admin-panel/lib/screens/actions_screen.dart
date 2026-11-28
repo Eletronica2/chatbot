@@ -522,13 +522,24 @@ class _ActionsScreenState extends State<ActionsScreen> {
               Row(
                 children: [
                   const Expanded(
-                    child: Text(
-                      'Ações',
-                      style: TextStyle(
-                        color: _kText,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ações',
+                          style: TextStyle(
+                            color: _kText,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'Biblioteca reutilizável: imagens, links, HTTP e documentos nos fluxos.',
+                          style: TextStyle(color: _kMuted, fontSize: 12.5, height: 1.35),
+                        ),
+                      ],
                     ),
                   ),
                   FilledButton.icon(
@@ -538,11 +549,11 @@ class _ActionsScreenState extends State<ActionsScreen> {
                       foregroundColor: _kOnAccent,
                     ),
                     icon: const Icon(Icons.add_rounded, size: 16),
-                    label: const Text('Nova'),
+                    label: const Text('Nova ação'),
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               TextField(
                 controller: _searchCtrl,
                 onChanged: (_) => setState(() {}),

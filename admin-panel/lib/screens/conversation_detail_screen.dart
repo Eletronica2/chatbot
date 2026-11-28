@@ -221,24 +221,59 @@ class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
   }
 
   Future<void> _finalizeAttendance() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showAppDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Finalizar atendimento?'),
-        content: const Text(
-          'A conversa sai da lista até o cliente enviar uma nova mensagem. '
-          'A IA volta a atender automaticamente.',
+      builder: (ctx) => Dialog(
+        backgroundColor: const Color(0xFF142124),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.dialog),
+          side: const BorderSide(color: Color(0xFF3A554E)),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancelar'),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppLayout.dialogStandard),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Finalizar atendimento?',
+                  style: GoogleFonts.inter(
+                    color: AppColors.text,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'A conversa sai da lista até o cliente enviar uma nova mensagem. '
+                  'A IA volta a atender automaticamente.',
+                  style: GoogleFonts.inter(
+                    color: AppColors.textMuted,
+                    fontSize: 14,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Cancelar'),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Finalizar'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Finalizar'),
-          ),
-        ],
+        ),
       ),
     );
     if (confirmed != true || !mounted) return;
@@ -298,25 +333,73 @@ class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
       );
       return;
     }
-    final selected = await showDialog<String>(
+    final selected = await showAppDialog<String>(
       context: context,
       builder: (ctx) {
-        return SimpleDialog(
-          backgroundColor: AppColors.surface,
-          title: const Text(
-            'Transferir para',
-            style: TextStyle(color: AppColors.text),
+        return Dialog(
+          backgroundColor: const Color(0xFF142124),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.dialog),
+            side: const BorderSide(color: Color(0xFF3A554E)),
           ),
-          children: [
-            for (final user in _team)
-              SimpleDialogOption(
-                onPressed: () => Navigator.pop(ctx, user.userId),
-                child: Text(
-                  user.displayName.isNotEmpty ? user.displayName : user.email,
-                  style: const TextStyle(color: AppColors.text),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 480),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 18, 22, 12),
+                  child: Text(
+                    'Transferir para',
+                    style: GoogleFonts.inter(
+                      color: AppColors.text,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
-              ),
-          ],
+                const Divider(height: 1, color: AppColors.border),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final user in _team)
+                        ListTile(
+                          onTap: () => Navigator.pop(ctx, user.userId),
+                          title: Text(
+                            user.displayName.isNotEmpty
+                                ? user.displayName
+                                : user.email,
+                            style: GoogleFonts.inter(
+                              color: AppColors.text,
+                              fontSize: 14,
+                            ),
+                          ),
+                          subtitle: user.displayName.isNotEmpty
+                              ? Text(
+                                  user.email,
+                                  style: GoogleFonts.inter(
+                                    color: AppColors.textMuted,
+                                    fontSize: 12,
+                                  ),
+                                )
+                              : null,
+                        ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Cancelar'),
+                  ),
+                ),
+              ],
+            ),
+          ),
         );
       },
     );
@@ -745,11 +828,11 @@ class _ConversationHeader extends StatelessWidget {
   final bool showBack;
 
   static const List<Color> _palette = <Color>[
-    Color(0xFF22D3EE),
-    Color(0xFF8B5CF6),
-    Color(0xFF2DD4BF),
-    Color(0xFF60A5FA),
-    Color(0xFF94A3B8),
+    AppColors.primary,
+    AppColors.accent,
+    AppColors.info,
+    AppColors.warning,
+    AppColors.success,
   ];
 
   Color _avatarColor(String phone) =>
@@ -770,9 +853,9 @@ class _ConversationHeader extends StatelessWidget {
     final onAi = conversation.isAssignedToAi;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+      padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
       decoration: const BoxDecoration(
-        color: AppColors.surface,
+        color: Color(0xFF162224),
         border: Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Column(
@@ -811,7 +894,7 @@ class _ConversationHeader extends StatelessWidget {
                     Text(
                       conversation.phoneNumber,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.manrope(
+                      style: GoogleFonts.inter(
                         color: AppColors.text,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -956,7 +1039,7 @@ class _ChatPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: AppColors.background,
+      color: const Color(0xFF10191B),
       child: Column(
         children: [
           Expanded(child: _buildMessages()),
@@ -1113,7 +1196,7 @@ class _ReplyBar extends StatelessWidget {
                   Expanded(
                     child: Text(
                       'Legenda opcional no campo abaixo',
-                      style: GoogleFonts.manrope(
+                      style: GoogleFonts.inter(
                         fontSize: 12,
                         color: AppColors.textSoft,
                       ),
@@ -1155,7 +1238,7 @@ class _ReplyBar extends StatelessWidget {
               maxLines: 4,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => onSend(),
-              style: GoogleFonts.manrope(fontSize: 14, color: AppColors.text),
+              style: GoogleFonts.inter(fontSize: 14, color: AppColors.text),
               decoration: InputDecoration(
                 hintText: 'Mensagem, /atalho ou Ctrl+V para colar print',
                 filled: true,
@@ -1257,7 +1340,7 @@ class _InfoSidebar extends StatelessWidget {
           children: [
             Text(
               'Contexto',
-              style: GoogleFonts.manrope(
+              style: GoogleFonts.inter(
                 color: AppColors.text,
                 fontSize: 14,
                 fontWeight: FontWeight.w700,

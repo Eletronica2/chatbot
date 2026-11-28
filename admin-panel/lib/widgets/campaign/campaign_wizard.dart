@@ -46,7 +46,8 @@ class CampaignWizardFlow extends StatefulWidget {
       context: context,
       barrierDismissible: false,
       builder: (ctx) => Dialog(
-        backgroundColor: AppColors.backgroundElevated,
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: AppRadius.xl),
         insetPadding: EdgeInsets.symmetric(
           horizontal: AppBreakpoints.isCompact(ctx) ? 12 : 32,
           vertical: 24,
@@ -252,7 +253,7 @@ class _CampaignWizardFlowState extends State<CampaignWizardFlow> {
                   children: [
                     Text(
                       'Nova campanha',
-                      style: GoogleFonts.manrope(
+                      style: GoogleFonts.inter(
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: AppColors.text,
@@ -359,9 +360,33 @@ class _CampaignWizardFlowState extends State<CampaignWizardFlow> {
         const SizedBox(height: AppSpacing.md),
         DropdownButtonFormField<String>(
           value: _accountKey,
+          isExpanded: true,
           decoration: const InputDecoration(labelText: 'Conta WhatsApp'),
+          selectedItemBuilder: (context) => widget.accounts
+              .map(
+                (a) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    a.displayPhoneNumber.isNotEmpty ? a.displayPhoneNumber : a.accountKey,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
+              .toList(),
           items: widget.accounts
-              .map((a) => DropdownMenuItem(value: a.accountKey, child: Text(a.displayPhoneNumber)))
+              .map(
+                (a) => DropdownMenuItem(
+                  value: a.accountKey,
+                  child: Text(
+                    a.displayPhoneNumber.isNotEmpty
+                        ? '${a.displayPhoneNumber} · ${a.accountKey}'
+                        : a.accountKey,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
               .toList(),
           onChanged: (v) => setState(() => _accountKey = v),
         ),
@@ -547,7 +572,7 @@ class _CampaignWizardFlowState extends State<CampaignWizardFlow> {
       children: [
         Text(
           'Confirme o disparo',
-          style: GoogleFonts.manrope(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text),
+          style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.text),
         ),
         const SizedBox(height: AppSpacing.md),
         _reviewRow('Campanha', c?.name ?? '—'),

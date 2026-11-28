@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
-/// Durações e curves da Fundação V2. Respeita `MediaQuery.disableAnimations`.
+/// Motion V3 — alinhado a design-tokens.json. Respeita reduce-motion.
 class AppMotion {
   static const Duration page = Duration(milliseconds: 220);
-  static const Duration dialog = Duration(milliseconds: 180);
-  static const Duration sidebar = Duration(milliseconds: 240);
+  static const Duration dialog = Duration(milliseconds: 200);
+  static const Duration sidebar = Duration(milliseconds: 160);
   static const Duration contextPanel = Duration(milliseconds: 220);
-  static const Duration hover = Duration(milliseconds: 140);
-  static const Duration hoverFast = Duration(milliseconds: 120);
+  static const Duration hover = Duration(milliseconds: 160);
+  static const Duration hoverFast = Duration(milliseconds: 140);
   static const Duration hoverSlow = Duration(milliseconds: 160);
+  static const Duration progress = Duration(milliseconds: 300);
+  static const Duration menu = Duration(milliseconds: 160);
+  static const Duration entry = Duration(milliseconds: 220);
 
   static const Curve pageCurve = Curves.easeOutCubic;
   static const Curve dialogCurve = Curves.easeOutCubic;
@@ -25,6 +28,7 @@ class AppMotion {
   static Duration dialogOf(BuildContext context) => of(context, dialog);
   static Duration sidebarOf(BuildContext context) => of(context, sidebar);
   static Duration hoverOf(BuildContext context) => of(context, hover);
+  static Duration menuOf(BuildContext context) => of(context, menu);
 }
 
 /// Transição de página: fade + leve deslocamento vertical.
@@ -93,7 +97,7 @@ Future<T?> showAppDialog<T>({
     context: context,
     barrierDismissible: barrierDismissible,
     barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
-    barrierColor: Colors.black.withValues(alpha: 0.54),
+    barrierColor: Colors.black.withValues(alpha: 0.60),
     transitionDuration: AppMotion.dialogOf(context),
     pageBuilder: (context, animation, secondaryAnimation) {
       return builder(context);

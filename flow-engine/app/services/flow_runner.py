@@ -6,7 +6,7 @@ import unicodedata
 from typing import Any, Dict, List, Optional, Set
 
 from app.domain.flow import FlowDefinition, FlowExecutionRequest, FlowExecutionResponse, FlowState
-from app.services.business_hours import apply_contextual_cta
+from app.services.business_hours import apply_contextual_cta, open_status
 from app.services.question_router import is_specific_question
 
 
@@ -202,6 +202,23 @@ class FlowRunner:
         if collected_data:
             session_state["collected_data"] = collected_data
 
+        # Auto-avalia condições contextuais (ex.: horário de atendimento SIM/NÃO).
+        if _silent_hops < self._MAX_SILENT_HOPS:
+            contextual = self._resolve_contextual_transition(
+                state, definition, session_state, enabled
+            )
+            if contextual is not None:
+                return self._build_response(
+                    definition,
+                    contextual,
+                    session_state,
+                    enabled,
+                    detected_intent=detected_intent,
+                    resolution_reason=resolution_reason or "business_hours_condition",
+                    collected_data=collected_data,
+                    _silent_hops=_silent_hops + 1,
+                )
+
         # Handle silent states: change state, follow default transition, no message
         if state.silent and _silent_hops < self._MAX_SILENT_HOPS:
             next_state = self._resolve_default_transition(state, definition)
@@ -230,7 +247,9 @@ class FlowRunner:
             )
 
         options = self._visible_options(definition, state, enabled)
-        personalized = self._render_message(definition, state, enabled)
+        personalized = self._render_message(
+            definition, state, enabled, session_state=session_state
+        )
         metadata: Dict[str, Any] = {
             "flow": definition.name,
             "state": state.state,
@@ -287,8 +306,14 @@ class FlowRunner:
 
         if text_candidates is None:
             text_candidates = self._extract_text_candidates(request.message)
+        hours = (definition.metadata or {}).get("business_hours")
         for transition in state.transitions:
-            if self._condition_matches(transition.condition, text_candidates, request.session_state):
+            if self._condition_matches(
+                transition.condition,
+                text_candidates,
+                request.session_state,
+                business_hours=hours,
+            ):
                 next_state = definition.get_state(transition.target_state)
                 if next_state and self._allowed(next_state, enabled or set()):
                     return next_state
@@ -313,7 +338,14 @@ class FlowRunner:
             visible.append(option.model_dump())
         return visible
 
-    def _render_message(self, definition: FlowDefinition, state: FlowState, enabled: Set[str]) -> str:
+    def _render_message(
+        self,
+        definition: FlowDefinition,
+        state: FlowState,
+        enabled: Set[str],
+        *,
+        session_state: Optional[Dict[str, Any]] = None,
+    ) -> str:
         message = state.message or ""
         for module, replacements in (state.lines_without_module or {}).items():
             if module in enabled:
@@ -327,7 +359,20 @@ class FlowRunner:
                     lines.append(replacements[key])
             message = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)) + ("\n" if message.endswith("\n") else "")
         business_hours = (definition.metadata or {}).get("business_hours")
-        return apply_contextual_cta(message, business_hours, ordering="orders" in enabled)
+        simulated_now = None
+        raw_sim = (session_state or {}).get("simulated_at")
+        if isinstance(raw_sim, str) and raw_sim.strip():
+            try:
+                from datetime import datetime as _dt
+                simulated_now = _dt.fromisoformat(raw_sim.strip().replace("Z", "+00:00"))
+            except ValueError:
+                simulated_now = None
+        return apply_contextual_cta(
+            message,
+            business_hours,
+            ordering="orders" in enabled,
+            now=simulated_now,
+        )
 
     def _prefers_ai(
         self,
@@ -369,7 +414,9 @@ class FlowRunner:
         *,
         reason: str = "fallback_ai",
     ) -> FlowExecutionResponse:
-        flow_msg = self._render_message(definition, state, enabled)
+        flow_msg = self._render_message(
+            definition, state, enabled, session_state=session_state
+        )
         return FlowExecutionResponse(
             handled=True,
             reply_text=None,  # AI will fill this
@@ -562,11 +609,51 @@ class FlowRunner:
                     return intent_name
         return None
 
+    def _simulated_now(self, session_state: Dict[str, Any] | None):
+        raw_sim = (session_state or {}).get("simulated_at")
+        if isinstance(raw_sim, str) and raw_sim.strip():
+            try:
+                from datetime import datetime as _dt
+                return _dt.fromisoformat(raw_sim.strip().replace("Z", "+00:00"))
+            except ValueError:
+                return None
+        return None
+
+    def _resolve_contextual_transition(
+        self,
+        state: FlowState,
+        definition: FlowDefinition,
+        session_state: Dict[str, Any],
+        enabled: Set[str],
+    ) -> Optional[FlowState]:
+        """Resolve business_hours:open/closed without waiting for user text."""
+        if not state.transitions:
+            return None
+        has_bh = any(
+            (t.condition or "").strip().lower().startswith("business_hours:")
+            for t in state.transitions
+        )
+        if not has_bh:
+            return None
+        for transition in state.transitions:
+            if self._condition_matches(
+                transition.condition,
+                [],
+                session_state,
+                business_hours=(definition.metadata or {}).get("business_hours"),
+            ):
+                next_state = definition.get_state(transition.target_state)
+                if next_state and self._allowed(next_state, enabled):
+                    return next_state
+        return None
+
     def _condition_matches(
         self,
         condition: str,
         text_candidates: List[str],
         session_state: Dict[str, Any],
+        *,
+        business_hours: Dict[str, Any] | None = None,
     ) -> bool:
         if not condition:
             return False
@@ -576,6 +663,18 @@ class FlowRunner:
 
         if lowered in {"*", "always", "default", "any"}:
             return True
+
+        if lowered.startswith("business_hours:"):
+            expected = lowered.split(":", 1)[1].strip()
+            hours = business_hours
+            if hours is None and isinstance(session_state, dict):
+                hours = session_state.get("_business_hours")  # optional override
+            is_open, _ = open_status(hours, now=self._simulated_now(session_state))
+            if expected in {"open", "aberto", "sim", "true"}:
+                return is_open
+            if expected in {"closed", "close", "fechado", "nao", "não", "false"}:
+                return not is_open
+            return False
 
         if lowered.startswith("contains:"):
             term = self._normalize_text(lowered.split(":", 1)[1].strip())

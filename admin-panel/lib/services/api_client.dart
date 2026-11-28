@@ -12,8 +12,34 @@ class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
+  /// Mensagem amigável (sem prefixo técnico / JSON cru).
+  String get userMessage {
+    final raw = message.trim();
+    if (raw.isEmpty) {
+      return statusCode == null
+          ? 'Não foi possível concluir a operação.'
+          : 'Não foi possível concluir a operação (código $statusCode).';
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        final detail = decoded['detail'];
+        if (detail is String && detail.trim().isNotEmpty) return detail.trim();
+        if (detail is Map && detail['message'] != null) {
+          return detail['message'].toString();
+        }
+      }
+    } catch (_) {}
+    if (raw.startsWith('{') || raw.startsWith('ApiException')) {
+      return statusCode == null
+          ? 'Não foi possível concluir a operação.'
+          : 'Não foi possível concluir a operação (código $statusCode).';
+    }
+    return raw;
+  }
+
   @override
-  String toString() => 'ApiException($statusCode): $message';
+  String toString() => userMessage;
 }
 
 class ApiClient {

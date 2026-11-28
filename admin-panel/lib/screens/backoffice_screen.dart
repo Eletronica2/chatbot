@@ -20,6 +20,7 @@ import '../theme/app_motion.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/billing_v2_panels.dart';
+import '../widgets/ds_components.dart';
 import '../widgets/premium_ui.dart';
 import '../widgets/whatsapp_meta_panels.dart';
 import '../widgets/coexistence_wizard.dart';
@@ -28,17 +29,16 @@ import 'settings_screen.dart' show SettingsScreen, humanizeFlowName;
 
 part 'backoffice_empresas_panels.dart';
 
-const _kCard = Color(0xFF11141D);
-const _kInput = Color(0xFF0C0E16);
-const _kBorder = Color(0xFF252B3A);
-const _kText = Color(0xFFF4F5F7);
-const _kMuted = Color(0xFF8B93A7);
-const _kSubtle = Color(0xFF5C6478);
-const _kAccent = Color(0xFF22D3EE);
-const _kAccentSoft = Color(0xFF67E8F9);
-const _kOnAccent = Color(0xFF042F2E);
-const _kSuccess = Color(0xFF2DD4BF);
-const _kDanger = Color(0xFFF87171);
+const _kCard = AppColors.surfaceElevated;
+const _kInput = AppColors.backgroundElevated;
+const _kBorder = AppColors.border;
+const _kText = AppColors.text;
+const _kMuted = AppColors.textSecondary;
+const _kSubtle = AppColors.textTertiary;
+const _kAccent = AppColors.primary;
+const _kAccentSoft = AppColors.primaryHover;
+const _kOnAccent = AppColors.onPrimary;
+const _kDanger = AppColors.danger;
 const double _kMasterDetailSplit = 1100;
 
 String _planLabel(String value) {
@@ -125,17 +125,17 @@ String _leadStatusLabel(String value) {
 Color _leadStatusColor(String value) {
   switch (value.trim().toLowerCase()) {
     case 'new':
-      return const Color(0xFF38BDF8);
+      return AppColors.info;
     case 'contacted':
-      return const Color(0xFFF59E0B);
+      return AppColors.warning;
     case 'qualified':
-      return const Color(0xFFA855F7);
+      return AppColors.accentBlue;
     case 'won':
-      return const Color(0xFF10B981);
+      return AppColors.success;
     case 'lost':
-      return const Color(0xFFEF4444);
+      return AppColors.danger;
     default:
-      return const Color(0xFF94A3B8);
+      return AppColors.textTertiary;
   }
 }
 
@@ -1241,15 +1241,11 @@ class _BackofficeScreenState extends State<BackofficeScreen>
   }
 
   void _showError(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: _kDanger),
-    );
+    showAppToast(context, message: message, tone: AppToastTone.error);
   }
 
   void _showOk(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: _kSuccess),
-    );
+    showAppToast(context, message: message, tone: AppToastTone.success);
   }
 
   void _onNavTap(String index) {

@@ -20,6 +20,7 @@ dependencies:
   pdf: ^3.11.1
   printing: ^5.13.1
   emoji_picker_flutter: ^4.3.0
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_lints: ^5.0.0
@@ -30,3 +31,5 @@ flutter:
     - assets/brand/atenda-ai-mark.png
     - assets/brand/atenda-ai-mark.svg
     - assets/brand/atenda-ai-icon-stitch.png
+    - assets/brand/atende-ai-mark-v3.svg
+    - assets/brand/icons-v3.svg

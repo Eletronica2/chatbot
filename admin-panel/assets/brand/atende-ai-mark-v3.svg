@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Símbolo Atende Aí, proposta">
+  <defs><linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#86ffbf"/><stop offset="1" stop-color="#08bfa6"/></linearGradient><linearGradient id="fold" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#47f7c5"/><stop offset="1" stop-color="#08786c"/></linearGradient></defs>
+  <rect x="77" y="38" width="19" height="47" rx="10" fill="url(#fold)"/>
+  <path d="M5 78 32 34Q43 16 56 34L90 85Q74 98 60 76L45 51 28 79Q17 93 5 78Z" fill="url(#brand)"/>
+  <path d="M5 78 23 50Q37 41 45 51L28 79Q17 93 5 78Z" fill="url(#fold)"/>
+  <circle cx="86.5" cy="24" r="10" fill="#70ffc2"/>
+</svg>

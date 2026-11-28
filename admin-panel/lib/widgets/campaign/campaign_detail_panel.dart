@@ -65,7 +65,7 @@ class CampaignDetailPanel extends StatelessWidget {
                     Expanded(
                       child: Text(
                         summary.name,
-                        style: GoogleFonts.manrope(
+                        style: GoogleFonts.inter(
                           fontSize: fullPage ? 22 : 18,
                           fontWeight: FontWeight.w700,
                           color: AppColors.text,

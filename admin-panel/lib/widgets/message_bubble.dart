@@ -84,7 +84,7 @@ class _MessageBubbleState extends State<MessageBubble> {
           const SizedBox(height: 6),
           Text(
             message.deliveryErrorHint ?? 'Não entregue no WhatsApp do cliente.',
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.danger,
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
@@ -104,30 +104,47 @@ class _MessageBubbleState extends State<MessageBubble> {
             crossAxisAlignment: isUser ? CrossAxisAlignment.start : CrossAxisAlignment.end,
             children: [
               Container(
+                constraints: const BoxConstraints(maxWidth: 420),
                 padding: type == 'image' && _mediaBytes != null
                     ? EdgeInsets.zero
-                    : const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                    : const EdgeInsets.fromLTRB(14, 12, 14, 12),
                 decoration: BoxDecoration(
-                  color: isUser ? AppColors.surface : AppColors.surfaceAlt,
+                  color: isUser
+                      ? const Color(0xFF202D30)
+                      : const Color(0xFF193D33),
                   borderRadius: BorderRadius.only(
-                    topLeft: const Radius.circular(14),
-                    topRight: const Radius.circular(14),
-                    bottomLeft: Radius.circular(isUser ? 4 : 14),
-                    bottomRight: Radius.circular(isUser ? 14 : 4),
+                    topLeft: Radius.circular(isUser ? 3 : 14),
+                    topRight: Radius.circular(isUser ? 14 : 3),
+                    bottomLeft: const Radius.circular(14),
+                    bottomRight: const Radius.circular(14),
                   ),
                   border: Border.all(
-                    color: isUser ? AppColors.border : AppColors.primary.withValues(alpha: 0.28),
+                    color: isUser
+                        ? const Color(0xFF354441)
+                        : const Color(0xFF305D4C),
                   ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x22000000),
+                      blurRadius: 7,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: body,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                timestamp,
-                style: const TextStyle(
-                  fontSize: 10,
-                  color: AppColors.textSoft,
-                  fontWeight: FontWeight.w600,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    body,
+                    const SizedBox(height: 6),
+                    Text(
+                      timestamp,
+                      style: GoogleFonts.inter(
+                        fontSize: 10,
+                        color: AppColors.textMuted,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -138,6 +155,6 @@ class _MessageBubbleState extends State<MessageBubble> {
   }
 
   TextStyle _textStyle() {
-    return GoogleFonts.manrope(color: AppColors.text, fontSize: 13.5, height: 1.45);
+    return GoogleFonts.inter(color: AppColors.text, fontSize: 13, height: 1.45);
   }
 }

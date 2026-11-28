@@ -35,6 +35,33 @@ class _AdminPanelAppState extends State<AdminPanelApp> {
   bool get _isPanelHost =>
       kIsWeb && Uri.base.host.toLowerCase().startsWith('painel.');
 
+  @override
+  void initState() {
+    super.initState();
+    if (kIsWeb) {
+      _bindHashListener();
+    }
+  }
+
+  void _bindHashListener() {
+    Future<void>.delayed(Duration.zero, () async {
+      String last = Uri.base.fragment;
+      while (mounted) {
+        await Future<void>.delayed(const Duration(milliseconds: 400));
+        if (!mounted) return;
+        final now = Uri.base.fragment;
+        if (now != last) {
+          last = now;
+          if (_routeOverride != null && _routeOverride!.isEmpty && now.isNotEmpty) {
+            // Mantém override explícito de "voltar ao login" até o hash ser limpo.
+            continue;
+          }
+          setState(() => _routeOverride = null);
+        }
+      }
+    });
+  }
+
   void _handleLogin() =>
       setState(() => _isAuthenticated = authService.isAuthenticated);
 
@@ -49,6 +76,7 @@ class _AdminPanelAppState extends State<AdminPanelApp> {
   void _backToLogin() {
     setState(() {
       _routeOverride = '';
+      _showLogin = true;
       _isAuthenticated = authService.isAuthenticated;
     });
   }
@@ -73,10 +101,9 @@ class _AdminPanelAppState extends State<AdminPanelApp> {
   @override
   Widget build(BuildContext context) {
     final publicRoute = _resolvePublicRoute();
-    final tokenAction = !_isAuthenticated &&
-            publicRoute.token.isNotEmpty &&
-            (publicRoute.path == 'accept-invite' ||
-                publicRoute.path == 'reset-password')
+    final isTokenPath = publicRoute.path == 'accept-invite' ||
+        publicRoute.path == 'reset-password';
+    final tokenAction = !_isAuthenticated && isTokenPath
         ? TokenActionScreen(
             mode: publicRoute.path == 'accept-invite'
                 ? TokenActionMode.acceptInvite

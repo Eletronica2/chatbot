@@ -223,22 +223,22 @@ mixin _ClientesEmpresasUi on State<BackofficeScreen> {
                 if (_s._isSystemTenantContext)
                   const _Tag(
                     label: 'Sistema',
-                    background: Color(0xFF1E293B),
-                    foreground: Color(0xFFBFDBFE),
+                    background: AppColors.surfaceElevated,
+                    foreground: AppColors.info,
                   ),
                 _Tag(
                   label: _planLabel(subscription?.plan ?? tenant.plan),
-                  background: const Color(0xFF163044),
+                  background: AppColors.infoSurface,
                   foreground: _kAccentSoft,
                 ),
                 _Tag(
                   label: _statusLabel(subscription?.status ?? tenant.status),
                   background: _statusPositive(subscription?.status ?? tenant.status)
-                      ? const Color(0xFF064E3B)
-                      : const Color(0xFF7F1D1D),
+                      ? AppColors.successSurface
+                      : AppColors.errorSurface,
                   foreground: _statusPositive(subscription?.status ?? tenant.status)
-                      ? const Color(0xFF6EE7B7)
-                      : const Color(0xFFFCA5A5),
+                      ? AppColors.success
+                      : AppColors.danger,
                 ),
               ],
             ),
@@ -452,7 +452,7 @@ mixin _ClientesEmpresasUi on State<BackofficeScreen> {
               decoration: BoxDecoration(
                 color: const Color(0xFF3F1D1D),
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: const Color(0xFF7F1D1D)),
+                border: Border.all(color: AppColors.errorSurface),
               ),
               child: const Text(
                 'Esta empresa está bloqueada. O painel continua visível, mas edição e envio ficam limitados até a reativação.',
@@ -846,19 +846,19 @@ class _TenantMasterTile extends StatelessWidget {
                     if (isHomeTenant) ...[
                       const _Tag(
                         label: 'Sistema',
-                        background: Color(0xFF1E293B),
-                        foreground: Color(0xFFBFDBFE),
+                        background: AppColors.surfaceElevated,
+                        foreground: AppColors.info,
                       ),
                       const SizedBox(width: 4),
                     ],
                     _Tag(
                       label: _statusLabel(tenant.status),
                       background: tenant.status == 'active'
-                          ? const Color(0xFF064E3B)
-                          : const Color(0xFF7F1D1D),
+                          ? AppColors.successSurface
+                          : AppColors.errorSurface,
                       foreground: tenant.status == 'active'
-                          ? const Color(0xFF6EE7B7)
-                          : const Color(0xFFFCA5A5),
+                          ? AppColors.success
+                          : AppColors.danger,
                     ),
                   ],
                 ),
@@ -1055,15 +1055,15 @@ class _WhatsAppAccountRow extends StatelessWidget {
               _Tag(
                 label: _statusLabel(account.status),
                 background:
-                    active ? const Color(0xFF064E3B) : const Color(0xFF7F1D1D),
+                    active ? AppColors.successSurface : AppColors.errorSurface,
                 foreground:
-                    active ? const Color(0xFF6EE7B7) : const Color(0xFFFCA5A5),
+                    active ? AppColors.success : AppColors.danger,
               ),
               if (account.isDefault) ...[
                 const SizedBox(width: 6),
                 const _Tag(
                   label: 'Principal',
-                  background: Color(0xFF163044),
+                  background: AppColors.infoSurface,
                   foreground: _kAccentSoft,
                 ),
               ],
@@ -1171,18 +1171,18 @@ class _UserRow extends StatelessWidget {
               ),
               _Tag(
                 label: _roleLabel(user.role),
-                background: const Color(0xFF163044),
+                background: AppColors.infoSurface,
                 foreground: _kAccentSoft,
               ),
               const SizedBox(width: 6),
               _Tag(
                 label: _statusLabel(user.status),
                 background: user.status == 'active'
-                    ? const Color(0xFF064E3B)
-                    : const Color(0xFF7F1D1D),
+                    ? AppColors.successSurface
+                    : AppColors.errorSurface,
                 foreground: user.status == 'active'
-                    ? const Color(0xFF6EE7B7)
-                    : const Color(0xFFFCA5A5),
+                    ? AppColors.success
+                    : AppColors.danger,
               ),
             ],
           ),

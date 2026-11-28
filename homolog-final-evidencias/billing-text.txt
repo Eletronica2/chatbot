@@ -1,0 +1,32 @@
+Plano e cobrança
+Veja o plano Atende Ai, uso do mês e custos Meta separados.
+Pizzaria Bella Massa
+PB
+Admin da empresa
+OPERAÇÃO
+Resumo operacional do dia Visão geral
+Atendimento, histórico e fila de resposta Conversas
+Pedidos do WhatsApp, status e catálogo de produtos Pedidos
+AUTOMAÇÃO
+Monte etapas, respostas e simulações do chatbot Automações
+Gerencie ações reutilizáveis: imagens, links, requisições HTTP Ações
+Criar modelos Meta, ver status e disparar testes Templates
+Disparo em massa com templates aprovados e importação XLSX Campanhas
+ATENDIMENTO
+Filas e equipes de atendimento Grupos
+Atalhos para o compositor Respostas rápidas
+CONFIGURAÇÃO
+Conectar número, coexistência e contas da empresa WhatsApp
+Convide atendentes e gerentes da empresa Equipe
+Plano atual, uso e portal de pagamento Plano e cobrança
+Recolher menu Recolher menu
+Admin da empresa
+A
+admin@bellamassa.com.br
+Sair
+Fazer downgrade
+Fazer downgrade
+Fazer downgrade
+Plano atual
+Abrir portal
+Plano atual, uso e portal de pagamento

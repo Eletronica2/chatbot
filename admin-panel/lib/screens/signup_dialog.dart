@@ -94,16 +94,24 @@ class _SignupDialogState extends State<SignupDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final mobile = MediaQuery.sizeOf(context).width < AppBreakpoints.mobile;
     return Dialog(
       backgroundColor: Colors.transparent,
-      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+      insetPadding: EdgeInsets.symmetric(
+        horizontal: mobile ? 10 : 20,
+        vertical: mobile ? 10 : 20,
+      ),
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 560, maxHeight: 720),
+        constraints: BoxConstraints(
+          maxWidth: AppLayout.dialogStandard,
+          maxHeight: MediaQuery.sizeOf(context).height - (mobile ? 20 : 40),
+        ),
         child: Container(
           decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            color: const Color(0xFF142124),
+            borderRadius: BorderRadius.circular(AppRadius.dialog),
+            border: Border.all(color: const Color(0xFF3A554E)),
+            boxShadow: AppShadows.dialog,
           ),
           child: _submitted ? _buildSuccess(context) : _buildForm(context),
         ),
@@ -129,7 +137,7 @@ class _SignupDialogState extends State<SignupDialog> {
                 ),
                 child: Text(
                   'Etapa ${_step + 1} de $_totalSteps',
-                  style: GoogleFonts.manrope(
+                  style: GoogleFonts.inter(
                     color: AppColors.primary,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
@@ -149,7 +157,7 @@ class _SignupDialogState extends State<SignupDialog> {
           const SizedBox(height: 18),
           Text(
             _titleForStep(),
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.text,
               fontSize: 22,
               fontWeight: FontWeight.w700,
@@ -159,7 +167,7 @@ class _SignupDialogState extends State<SignupDialog> {
           const SizedBox(height: 6),
           Text(
             _subtitleForStep(),
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.textMuted,
               fontSize: 13,
               height: 1.55,
@@ -179,7 +187,7 @@ class _SignupDialogState extends State<SignupDialog> {
                   onPressed: _submitting ? null : () => setState(() => _step--),
                   child: Text(
                     'Voltar',
-                    style: GoogleFonts.manrope(color: AppColors.textMuted),
+                    style: GoogleFonts.inter(color: AppColors.textMuted),
                   ),
                 ),
               const Spacer(),
@@ -199,8 +207,8 @@ class _SignupDialogState extends State<SignupDialog> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Ao enviar, você concorda em receber um contato comercial da Operada.',
-            style: GoogleFonts.manrope(
+            'Ao enviar, você concorda em receber um contato comercial do Atende Ai.',
+            style: GoogleFonts.inter(
               color: AppColors.textSoft,
               fontSize: 11.5,
               height: 1.4,
@@ -231,7 +239,7 @@ class _SignupDialogState extends State<SignupDialog> {
           const SizedBox(height: 22),
           Text(
             'Recebemos suas informações',
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.text,
               fontSize: 24,
               fontWeight: FontWeight.w700,
@@ -242,7 +250,7 @@ class _SignupDialogState extends State<SignupDialog> {
           Text(
             'Nosso time já está montando uma proposta personalizada para ${_company.text.trim().isNotEmpty ? _company.text.trim() : 'sua empresa'}. '
             'Em até 1 dia útil você receberá um contato no WhatsApp e e-mail informados.',
-            style: GoogleFonts.manrope(
+            style: GoogleFonts.inter(
               color: AppColors.textMuted,
               fontSize: 13.5,
               height: 1.55,
@@ -265,7 +273,7 @@ class _SignupDialogState extends State<SignupDialog> {
                   child: Text(
                     'Preparamos uma automação base sob medida para o seu segmento. '
                     'Assim que conversarmos, você já entra com tudo pronto para operar.',
-                    style: GoogleFonts.manrope(
+                    style: GoogleFonts.inter(
                       color: AppColors.textMuted,
                       fontSize: 12.5,
                       height: 1.5,
@@ -613,7 +621,7 @@ class _DialogField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.inter(
             color: AppColors.textMuted,
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -626,10 +634,10 @@ class _DialogField extends StatelessWidget {
           minLines: 1,
           keyboardType: keyboardType,
           inputFormatters: inputFormatters,
-          style: GoogleFonts.manrope(color: AppColors.text, fontSize: 14),
+          style: GoogleFonts.inter(color: AppColors.text, fontSize: 14),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: GoogleFonts.manrope(color: AppColors.textSoft, fontSize: 14),
+            hintStyle: GoogleFonts.inter(color: AppColors.textSoft, fontSize: 14),
             filled: true,
             fillColor: const Color(0xFF080A12),
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -648,7 +656,7 @@ class _DialogField extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             error!,
-            style: GoogleFonts.manrope(color: AppColors.danger, fontSize: 12),
+            style: GoogleFonts.inter(color: AppColors.danger, fontSize: 12),
           ),
         ],
       ],
@@ -680,7 +688,7 @@ class _DialogDropdown extends StatelessWidget {
       children: [
         Text(
           label,
-          style: GoogleFonts.manrope(
+          style: GoogleFonts.inter(
             color: AppColors.textMuted,
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -706,9 +714,9 @@ class _DialogDropdown extends StatelessWidget {
               iconEnabledColor: AppColors.textMuted,
               hint: Text(
                 hint,
-                style: GoogleFonts.manrope(color: AppColors.textSoft, fontSize: 14),
+                style: GoogleFonts.inter(color: AppColors.textSoft, fontSize: 14),
               ),
-              style: GoogleFonts.manrope(color: AppColors.text, fontSize: 14),
+              style: GoogleFonts.inter(color: AppColors.text, fontSize: 14),
               borderRadius: BorderRadius.circular(12),
               items: options
                   .map(
@@ -726,7 +734,7 @@ class _DialogDropdown extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             error!,
-            style: GoogleFonts.manrope(color: AppColors.danger, fontSize: 12),
+            style: GoogleFonts.inter(color: AppColors.danger, fontSize: 12),
           ),
         ],
       ],

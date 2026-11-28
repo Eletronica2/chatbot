@@ -10,20 +10,21 @@ import '../theme/app_motion.dart';
 import '../theme/app_tokens.dart';
 import '../widgets/premium_ui.dart';
 
-const _kBg = Color(0xFF07080D);
-const _kSurface = Color(0xFF11141D);
-const _kCard = Color(0xFF161B27);
-const _kInput = Color(0xFF0C0E16);
-const _kSubCard = Color(0xFF0C0E16);
-const _kBorder = Color(0xFF252B3A);
-const _kText = Color(0xFFF4F5F7);
-const _kMuted = Color(0xFF8B93A7);
-const _kSubtle = Color(0xFF5C6478);
-const _kAccent = Color(0xFF22D3EE);
-const _kAccentSoft = Color(0xFF67E8F9);
-const _kOnAccent = Color(0xFF042F2E);
-const _kSuccess = Color(0xFF2DD4BF);
-const _kDanger = Color(0xFFF87171);
+// Tokens V3 (aliases locais para o editor de automações).
+const _kBg = AppColors.background;
+const _kSurface = AppColors.surface;
+const _kCard = AppColors.surfaceElevated;
+const _kInput = AppColors.backgroundElevated;
+const _kSubCard = AppColors.workspace;
+const _kBorder = AppColors.border;
+const _kText = AppColors.text;
+const _kMuted = AppColors.textSecondary;
+const _kSubtle = AppColors.textTertiary;
+const _kAccent = AppColors.primary;
+const _kAccentSoft = AppColors.primaryHover;
+const _kOnAccent = AppColors.onPrimary;
+const _kSuccess = AppColors.success;
+const _kDanger = AppColors.danger;
 const double _kSplit = 1100;
 
 /// Converte um identificador tecnico (snake_case ou kebab-case) em um nome
@@ -106,6 +107,8 @@ class _ActionOption {
 /// Chaves de etapa mantidas ao salvar pelo editor visual (o módulo Pedidos depende delas).
 const List<String> _kPreservedStateKeys = <String>['requires_module', 'lines_without_module'];
 
+enum _NodeKind { message, condition }
+
 class _StateDraft {
   final TextEditingController nameCtrl;
   final TextEditingController msgCtrl;
@@ -116,6 +119,8 @@ class _StateDraft {
   bool humanTone;
   bool expanded;
   Offset position;
+  /// Bloco de condição com caminhos independentes SIM / NÃO.
+  _NodeKind kind;
 
   /// Chaves que o editor não exibe mas precisa regravar (ex.: `requires_module` do módulo Pedidos).
   final Map<String, dynamic> preserved;
@@ -135,6 +140,7 @@ class _StateDraft {
     this.humanTone = false,
     this.expanded = false,
     this.position = Offset.zero,
+    this.kind = _NodeKind.message,
     String? selectedActionKey,
     Map<String, dynamic>? preserved,
   })  : preserved = preserved ?? <String, dynamic>{},
@@ -151,6 +157,36 @@ class _StateDraft {
   String get name => nameCtrl.text.trim();
 
   String get message => msgCtrl.text.trim();
+
+  bool get isCondition => kind == _NodeKind.condition;
+
+  String get yesTarget {
+    for (final t in transitions) {
+      final k = t.keywordCtrl.text.trim().toLowerCase();
+      if (k == 'sim' || k == 'yes' || k == 'true') return t.targetState;
+    }
+    return transitions.isNotEmpty ? transitions.first.targetState : '';
+  }
+
+  String get noTarget {
+    for (final t in transitions) {
+      final k = t.keywordCtrl.text.trim().toLowerCase();
+      if (k == 'nao' || k == 'não' || k == 'no' || k == 'false') {
+        return t.targetState;
+      }
+    }
+    return transitions.length > 1 ? transitions[1].targetState : '';
+  }
+
+  void setYesNoTargets({required String yes, required String no}) {
+    for (final t in transitions) {
+      t.dispose();
+    }
+    transitions
+      ..clear()
+      ..add(_TransitionDraft(keyword: 'sim', targetState: yes))
+      ..add(_TransitionDraft(keyword: 'nao', targetState: no));
+  }
 
   void dispose() {
     nameCtrl.dispose();
@@ -436,9 +472,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           rawTransition['next'])
                       ?.toString() ??
                   '';
-              final keyword = condition.startsWith('contains:')
-                  ? condition.substring(9).trim()
-                  : condition.trim();
+              final keyword = () {
+                final c = condition.trim();
+                final lower = c.toLowerCase();
+                if (lower.startsWith('contains:')) {
+                  return c.substring(9).trim();
+                }
+                if (lower.startsWith('business_hours:')) {
+                  final mode = lower.substring('business_hours:'.length).trim();
+                  return (mode == 'open' || mode == 'aberto') ? 'sim' : 'nao';
+                }
+                return c;
+              }();
               final normalizedKeyword = keyword.toLowerCase();
               var consumedByOption = false;
 
@@ -462,6 +507,32 @@ class _SettingsScreenState extends State<SettingsScreen> {
             }
           }
 
+          final rawKind = (stateData['kind'] ?? stateData['type'] ?? stateData['node_kind'])
+              ?.toString()
+              .trim()
+              .toLowerCase();
+          var kind = _NodeKind.message;
+          if (rawKind == 'condition' || rawKind == 'condicao' || rawKind == 'condição') {
+            kind = _NodeKind.condition;
+          } else if (transitions.length >= 2) {
+            final keys = transitions
+                .map((t) => t.keywordCtrl.text.trim().toLowerCase())
+                .toSet();
+            if (keys.contains('sim') &&
+                (keys.contains('nao') || keys.contains('não') || keys.contains('no'))) {
+              kind = _NodeKind.condition;
+            }
+            final rawConds = (rawTransitions is List)
+                ? rawTransitions
+                    .whereType<Map>()
+                    .map((t) => (t['condition']?.toString() ?? '').toLowerCase())
+                    .toList()
+                : const <String>[];
+            if (rawConds.any((c) => c.startsWith('business_hours:'))) {
+              kind = _NodeKind.condition;
+            }
+          }
+
           states.add(
             _StateDraft(
               name: userFacingName,
@@ -471,6 +542,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               transitions: transitions,
               requiresHandoff: requiresHandoff,
               humanTone: humanTone,
+              kind: kind,
               preserved: <String, dynamic>{
                 for (final key in _kPreservedStateKeys)
                   if (stateData.containsKey(key)) key: _yamlToPlain(stateData[key]),
@@ -737,6 +809,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         message: message,
         flowName: draft.name,
         phoneNumber: _simulationPhoneNumber,
+        simulatedAt: DateTime.now(),
       );
       debugPrint('SIMULATION: Success. Bot response length: ${result.botResponse.length}');
 
@@ -812,13 +885,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _dumpYamlValue(buffer, state.preserved, 4);
       // Acao selecionada via dropdown unico:
       // - 'handoff' (default)  -> escreve requires_handoff: true
+      if (state.isCondition) {
+        buffer.writeln('    kind: condition');
+      }
+
       // - qualquer outra chave -> escreve hook.action: <chave>
       final selectedAction = state.selectedActionKey.trim();
-      if (selectedAction.isEmpty || selectedAction == _kHandoffActionKey) {
-        buffer.writeln('    requires_handoff: true');
-      } else {
-        buffer.writeln('    hook:');
-        buffer.writeln('      action: "${_esc(selectedAction)}"');
+      if (!state.isCondition) {
+        if (selectedAction.isEmpty || selectedAction == _kHandoffActionKey) {
+          buffer.writeln('    requires_handoff: true');
+        } else {
+          buffer.writeln('    hook:');
+          buffer.writeln('      action: "${_esc(selectedAction)}"');
+        }
       }
 
       final options =
@@ -875,10 +954,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
       if (transitions.isNotEmpty) {
         buffer.writeln('    transitions:');
+        final hoursCond = state.isCondition && _isHoursConditionState(state);
         for (final transition in transitions) {
-          buffer.writeln(
-            '      - condition: "contains:${_esc(transition.keywordCtrl.text.trim())}"',
-          );
+          final rawKw = transition.keywordCtrl.text.trim();
+          final kw = rawKw.toLowerCase();
+          final String conditionExpr;
+          if (hoursCond &&
+              (kw == 'sim' || kw == 'yes' || kw == 'true' || kw == 'open')) {
+            conditionExpr = 'business_hours:open';
+          } else if (hoursCond &&
+              (kw == 'nao' ||
+                  kw == 'não' ||
+                  kw == 'no' ||
+                  kw == 'false' ||
+                  kw == 'closed' ||
+                  kw == 'close')) {
+            conditionExpr = 'business_hours:closed';
+          } else {
+            conditionExpr = 'contains:${_esc(rawKw)}';
+          }
+          buffer.writeln('      - condition: "$conditionExpr"');
           buffer.writeln('        target_state: ${transition.targetState}');
         }
       }
@@ -889,6 +984,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   String _esc(String value) =>
       value.replaceAll('\\', '\\\\').replaceAll('"', '\\"');
+
+  bool _isHoursConditionState(_StateDraft state) {
+    final blob =
+        '${state.name} ${state.message}'.toLowerCase();
+    return blob.contains('horário') ||
+        blob.contains('horario') ||
+        blob.contains('funcionamento') ||
+        blob.contains('atendimento');
+  }
 
   Future<void> _save() async {
     final draft = _draft;
@@ -2392,6 +2496,8 @@ class _SimulationChatBubble extends StatelessWidget {
     final isUser = row['role'] == 'user';
     final mode = row['mode']?.trim() ?? '';
     final lowCost = row['low_cost'] == '1';
+    final time = row['time']?.trim() ?? '';
+    final bubble = isUser ? AppColors.whatsappReply : AppColors.whatsappBubble;
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -2400,30 +2506,53 @@ class _SimulationChatBubble extends StatelessWidget {
             isUser ? CrossAxisAlignment.end : CrossAxisAlignment.start,
         children: [
           Container(
-            constraints: const BoxConstraints(maxWidth: 250),
-            margin: const EdgeInsets.only(bottom: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            constraints: const BoxConstraints(maxWidth: 280),
+            margin: const EdgeInsets.only(bottom: 2),
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 6),
             decoration: BoxDecoration(
-              color: isUser ? _kAccentSoft : _kCard,
+              color: bubble,
               borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(14),
-                topRight: const Radius.circular(14),
-                bottomLeft: Radius.circular(isUser ? 14 : 4),
-                bottomRight: Radius.circular(isUser ? 4 : 14),
+                topLeft: const Radius.circular(12),
+                topRight: const Radius.circular(12),
+                bottomLeft: Radius.circular(isUser ? 12 : 3),
+                bottomRight: Radius.circular(isUser ? 3 : 12),
               ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x33000000),
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
+                ),
+              ],
             ),
-            child: Text(
-              row['text'] ?? '',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                height: 1.4,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    row['text'] ?? '',
+                    style: const TextStyle(
+                      color: AppColors.text,
+                      fontSize: 13,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  time.isEmpty ? '--:--' : time,
+                  style: TextStyle(
+                    color: AppColors.text.withValues(alpha: 0.55),
+                    fontSize: 10,
+                  ),
+                ),
+              ],
             ),
           ),
           if (!isUser && mode.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: 8, top: 2),
               child: _SimulationModeChip(
                 label: mode,
                 lowCost: lowCost,
@@ -2496,14 +2625,27 @@ class _FlowTestViewState extends State<_FlowTestView> {
   final ScrollController _scrollCtrl = ScrollController();
   bool _sending = false;
   int _tab = 0;
-  String? _currentStep; // ignore: unused_field
+  String? _currentStep; // ignore: unused_field — atualizado no envio; path usa _pathTrace
   List<Map<String, String>> _history = <Map<String, String>>[];
+  final List<String> _pathTrace = <String>[];
+  List<String> _quickReplies = <String>[];
   bool _waitingForFirstMessage = true; // ignore: unused_field
+  /// Dia/horário isolado para homologar expediente (não afeta produção).
+  TimeOfDay _simTime = const TimeOfDay(hour: 14, minute: 0);
+  int _simWeekday = DateTime.tuesday; // 1=seg … 7=dom
 
   @override
   void initState() {
     super.initState();
     _resetPreview();
+  }
+
+  DateTime get _simulatedAt {
+    final now = DateTime.now();
+    final todayWeekday = now.weekday;
+    final delta = _simWeekday - todayWeekday;
+    final day = now.add(Duration(days: delta));
+    return DateTime(day.year, day.month, day.day, _simTime.hour, _simTime.minute);
   }
 
   @override
@@ -2523,6 +2665,15 @@ class _FlowTestViewState extends State<_FlowTestView> {
     setState(() {
       _currentStep = startState?.name;
       _history = <Map<String, String>>[];
+      _quickReplies = startState == null
+          ? <String>[]
+          : startState.options
+              .map((o) => o.labelCtrl.text.trim())
+              .where((l) => l.isNotEmpty)
+              .toList();
+      _pathTrace
+        ..clear()
+        ..addAll(startState == null ? const <String>[] : <String>[startState.name]);
       _waitingForFirstMessage = true;
       _inputCtrl.clear();
     });
@@ -2621,10 +2772,16 @@ class _FlowTestViewState extends State<_FlowTestView> {
     final message = rawMessage.trim();
     if (message.isEmpty) return;
     
+    final stamp =
+        '${_simTime.hour.toString().padLeft(2, '0')}:${_simTime.minute.toString().padLeft(2, '0')}';
     setState(() {
       _sending = true;
       _inputCtrl.clear();
-      _history.add(<String, String>{'role': 'user', 'text': message});
+      _history.add(<String, String>{
+        'role': 'user',
+        'text': message,
+        'time': stamp,
+      });
     });
 
     try {
@@ -2633,10 +2790,31 @@ class _FlowTestViewState extends State<_FlowTestView> {
         tenantId: tenantId,
         message: message,
         flowName: widget.draft.name,
-        phoneNumber: 'test-list-dialog',
+        phoneNumber: 'sim-${DateTime.now().millisecondsSinceEpoch}',
+        simulatedAt: _simulatedAt,
       );
 
       if (!mounted) return;
+      final metaOpts = result.metadata['options'];
+      final labels = <String>[];
+      if (metaOpts is List) {
+        for (final item in metaOpts) {
+          if (item is Map && item['label'] != null) {
+            final label = item['label'].toString().trim();
+            if (label.isNotEmpty) labels.add(label);
+          }
+        }
+      }
+      if (labels.isEmpty && result.state != null) {
+        final st = _findState(result.state);
+        if (st != null) {
+          labels.addAll(
+            st.options
+                .map((o) => o.labelCtrl.text.trim())
+                .where((l) => l.isNotEmpty),
+          );
+        }
+      }
       setState(() {
         _history.add(<String, String>{
           'role': 'bot',
@@ -2644,9 +2822,14 @@ class _FlowTestViewState extends State<_FlowTestView> {
           'source': result.source ?? '',
           'mode': result.responseModeLabel,
           'low_cost': result.isLowCostResponse ? '1' : '0',
+          'time': stamp,
         });
+        _quickReplies = labels;
         if (result.state != null && result.state!.isNotEmpty) {
           _currentStep = result.state;
+          if (_pathTrace.isEmpty || _pathTrace.last != result.state) {
+            _pathTrace.add(result.state!);
+          }
         }
       });
     } catch (e) {
@@ -2655,6 +2838,7 @@ class _FlowTestViewState extends State<_FlowTestView> {
         _history.add(<String, String>{
           'role': 'bot',
           'text': '⚠️ Erro na simulação!\nErro: $e',
+          'time': stamp,
         });
       });
     } finally {
@@ -2685,6 +2869,74 @@ class _FlowTestViewState extends State<_FlowTestView> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<int>(
+                        value: _simWeekday,
+                        isExpanded: true,
+                        dropdownColor: _kCard,
+                        decoration: const InputDecoration(
+                          labelText: 'Dia',
+                          isDense: true,
+                          contentPadding: EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        ),
+                        items: const [
+                          DropdownMenuItem(value: 1, child: Text('Seg')),
+                          DropdownMenuItem(value: 2, child: Text('Ter')),
+                          DropdownMenuItem(value: 3, child: Text('Qua')),
+                          DropdownMenuItem(value: 4, child: Text('Qui')),
+                          DropdownMenuItem(value: 5, child: Text('Sex')),
+                          DropdownMenuItem(value: 6, child: Text('Sáb')),
+                          DropdownMenuItem(value: 7, child: Text('Dom')),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) setState(() => _simWeekday = v);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showTimePicker(
+                          context: context,
+                          initialTime: _simTime,
+                        );
+                        if (picked != null) setState(() => _simTime = picked);
+                      },
+                      icon: const Icon(Icons.schedule_rounded, size: 16),
+                      label: Text(
+                        '${_simTime.hour.toString().padLeft(2, '0')}:${_simTime.minute.toString().padLeft(2, '0')}',
+                      ),
+                    ),
+                  ],
+                ),
+                if (_pathTrace.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (var i = 0; i < _pathTrace.length; i++)
+                        Chip(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: i == _pathTrace.length - 1
+                              ? const Color(0xFF214537)
+                              : _kCard,
+                          label: Text(
+                            _pathTrace[i],
+                            style: TextStyle(
+                              color: i == _pathTrace.length - 1
+                                  ? const Color(0xFF8AFAD0)
+                                  : _kMuted,
+                              fontSize: 11,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -2725,65 +2977,82 @@ class _FlowTestViewState extends State<_FlowTestView> {
   Widget _buildChat() {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
-          child: Row(
+        Container(
+          width: double.infinity,
+          margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: AppColors.warningSurface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
+          ),
+          child: const Row(
             children: [
-              const Expanded(
+              Icon(Icons.science_outlined, size: 16, color: AppColors.warning),
+              SizedBox(width: 8),
+              Expanded(
                 child: Text(
-                  'Envie uma mensagem para validar a conversa.',
-                  style: TextStyle(color: _kMuted, fontSize: 12),
+                  'Simulação isolada — sem envio real, cobrança ou alteração de conversas.',
+                  style: TextStyle(color: AppColors.warning, fontSize: 11, height: 1.3),
                 ),
-              ),
-              _SmallBtn(
-                icon: Icons.refresh_rounded,
-                tooltip: 'Reiniciar simula\u00e7\u00e3o',
-                onTap: _resetPreview,
               ),
             ],
           ),
         ),
         Expanded(
           child: Container(
-            margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-            padding: const EdgeInsets.all(12),
+            margin: const EdgeInsets.fromLTRB(12, 10, 12, 12),
             decoration: BoxDecoration(
-              color: _kSubCard,
-              borderRadius: BorderRadius.circular(10),
+              color: AppColors.whatsappPattern,
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: _kBorder),
             ),
+            clipBehavior: Clip.antiAlias,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 8,
-                    horizontal: 10,
-                  ),
-                  margin: const EdgeInsets.only(bottom: 8),
-                  decoration: BoxDecoration(
-                    color: _kCard,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: _kBorder),
-                  ),
-                  child: const Text(
-                    'Pr\u00e9via da automa\u00e7\u00e3o',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: _kMuted,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                    ),
+                  padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                  color: const Color(0xFF1F2C2A),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(
+                        radius: 16,
+                        backgroundColor: AppColors.primaryMuted,
+                        child: Icon(Icons.storefront_rounded, size: 16, color: AppColors.primary),
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Pizzaria Bella Massa',
+                              style: TextStyle(
+                                color: AppColors.text,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              'Simulação · online',
+                              style: TextStyle(color: AppColors.success, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _SmallBtn(
+                        icon: Icons.refresh_rounded,
+                        tooltip: 'Reiniciar simulação',
+                        onTap: _resetPreview,
+                      ),
+                    ],
                   ),
                 ),
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF07111F),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: _kBorder),
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      color: AppColors.whatsappPattern,
                     ),
                     child: _history.isEmpty
                         ? const Center(
@@ -2799,6 +3068,7 @@ class _FlowTestViewState extends State<_FlowTestView> {
                           )
                         : ListView.builder(
                             controller: _scrollCtrl,
+                            padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
                             itemCount: _history.length,
                             itemBuilder: (_, index) {
                               return _SimulationChatBubble(
@@ -2808,65 +3078,81 @@ class _FlowTestViewState extends State<_FlowTestView> {
                           ),
                   ),
                 ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _inputCtrl,
-                        style: const TextStyle(color: _kText, fontSize: 12),
-                        onSubmitted: (_) => _send(_inputCtrl.text),
-                        decoration: InputDecoration(
-                          hintText: 'Digite uma mensagem como cliente',
-                          hintStyle: const TextStyle(
-                            color: _kSubtle,
-                            fontSize: 12,
+                if (_quickReplies.isNotEmpty)
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                    child: Row(
+                      children: [
+                        for (final label in _quickReplies) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(right: 6),
+                            child: ActionChip(
+                              label: Text(label, style: const TextStyle(fontSize: 11)),
+                              backgroundColor: AppColors.surfaceElevated,
+                              side: const BorderSide(color: AppColors.borderInteractive),
+                              labelStyle: const TextStyle(color: AppColors.primary),
+                              onPressed: _sending ? null : () => _send(label),
+                            ),
                           ),
-                          filled: true,
-                          fillColor: _kInput,
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 12,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: _kBorder),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: _kBorder),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
-                            borderSide: const BorderSide(color: _kAccent),
+                        ],
+                      ],
+                    ),
+                  ),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+                  color: const Color(0xFF1A2422),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _inputCtrl,
+                          style: const TextStyle(color: _kText, fontSize: 13),
+                          onSubmitted: (_) => _send(_inputCtrl.text),
+                          decoration: InputDecoration(
+                            hintText: 'Mensagem',
+                            hintStyle: const TextStyle(color: _kSubtle, fontSize: 13),
+                            filled: true,
+                            fillColor: AppColors.surface,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _kAccentSoft,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
+                      const SizedBox(width: 8),
+                      Material(
+                        color: AppColors.primaryStrong,
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: _sending ? null : () => _send(_inputCtrl.text),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: _sending
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.onPrimary,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.send_rounded,
+                                    size: 18,
+                                    color: AppColors.onPrimary,
+                                  ),
+                          ),
                         ),
                       ),
-                      onPressed: _sending ? null : () => _send(_inputCtrl.text),
-                      icon: _sending
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Icon(Icons.send_rounded, size: 16),
-                      label: Text(_sending ? 'Enviando' : 'Enviar'),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -3225,19 +3511,50 @@ class _FlowEditorViewState extends State<_FlowEditorView> {
     }
   }
 
-  void _addState() {
-    final newName = 'Etapa ${widget.draft.states.length + 1}';
+  void _addState({_NodeKind kind = _NodeKind.message}) {
+    final isCond = kind == _NodeKind.condition;
+    final newName = isCond
+        ? (widget.draft.states.any((s) => s.isCondition)
+            ? 'Condição ${widget.draft.states.where((s) => s.isCondition).length + 1}'
+            : 'Horário de atendimento')
+        : 'Etapa ${widget.draft.states.length + 1}';
     final int newIndex = widget.draft.states.length;
-    // Place new node below the last one
     Offset newPos = const Offset(40, 40);
     if (widget.draft.states.isNotEmpty) {
       final last = widget.draft.states.last;
       newPos = Offset(last.position.dx, last.position.dy + 150);
     }
+    final draft = _StateDraft(
+      name: newName,
+      message: isCond ? 'Estamos no horário de atendimento?' : '',
+      expanded: false,
+      position: newPos,
+      kind: kind,
+    );
+    if (isCond) {
+      String pick(List<String> keys) {
+        for (final k in keys) {
+          final hit = widget.draft.states.where(
+            (s) => !s.isCondition && s.name.toLowerCase().contains(k),
+          );
+          if (hit.isNotEmpty) return hit.first.name;
+        }
+        final others = widget.draft.states.where((s) => !s.isCondition);
+        return others.isNotEmpty ? others.first.name : '';
+      }
+
+      final yes = pick(['horario', 'horário', 'funcionamento']);
+      var no = pick(['cardapio', 'cardápio', 'promoc']);
+      if (no.isEmpty || no == yes) {
+        final alt = widget.draft.states
+            .where((s) => !s.isCondition && s.name != yes)
+            .map((s) => s.name);
+        if (alt.isNotEmpty) no = alt.first;
+      }
+      draft.setYesNoTargets(yes: yes, no: no);
+    }
     setState(() {
-      widget.draft.states.add(
-        _StateDraft(name: newName, expanded: false, position: newPos),
-      );
+      widget.draft.states.add(draft);
       if (widget.draft.startState.isEmpty) {
         widget.draft.startState = newName;
       }
@@ -3245,6 +3562,198 @@ class _FlowEditorViewState extends State<_FlowEditorView> {
       _showGuide = false;
     });
     widget.onChanged();
+    if (isCond) {
+      _forceAutoLayout();
+    }
+  }
+
+  void _forceAutoLayout() {
+    const double kNodeW = 220;
+    const double kNodeH = 120;
+    const double kColGap = 140;
+    const double kRowGap = 72;
+    final states = widget.draft.states;
+    if (states.isEmpty) return;
+
+    final startName = widget.draft.startState.isNotEmpty
+        ? widget.draft.startState
+        : states.first.name;
+    final layers = <List<int>>[];
+    final placed = <int>{};
+    var frontier = <int>[];
+    for (var i = 0; i < states.length; i++) {
+      if (states[i].name == startName) frontier.add(i);
+    }
+    if (frontier.isEmpty) frontier = [0];
+
+    while (frontier.isNotEmpty) {
+      // Ordena: condições no meio; filhos SIM à esquerda, NÃO à direita.
+      frontier.sort((a, b) {
+        final sa = states[a];
+        final sb = states[b];
+        if (sa.isCondition != sb.isCondition) {
+          return sa.isCondition ? 1 : -1;
+        }
+        return sa.name.compareTo(sb.name);
+      });
+      layers.add(List<int>.from(frontier));
+      placed.addAll(frontier);
+      final next = <int>[];
+      for (final idx in frontier) {
+        final s = states[idx];
+        if (s.isCondition) {
+          for (final target in [s.yesTarget, s.noTarget]) {
+            if (target.isEmpty) continue;
+            final j = states.indexWhere((x) => x.name == target);
+            if (j >= 0 && !placed.contains(j) && !next.contains(j)) {
+              next.add(j);
+            }
+          }
+          continue;
+        }
+        final targets = <String>[
+          ...s.options.map((o) => o.targetState),
+          ...s.transitions.map((t) => t.targetState),
+        ];
+        for (final t in targets) {
+          if (t.isEmpty) continue;
+          final j = states.indexWhere((x) => x.name == t);
+          if (j >= 0 && !placed.contains(j) && !next.contains(j)) next.add(j);
+        }
+      }
+      // Preferência visual: SIM antes de NÃO quando ambos na mesma camada.
+      next.sort((a, b) {
+        final na = states[a].name;
+        final nb = states[b].name;
+        for (final idx in frontier) {
+          final s = states[idx];
+          if (!s.isCondition) continue;
+          if (na == s.yesTarget && nb == s.noTarget) return -1;
+          if (na == s.noTarget && nb == s.yesTarget) return 1;
+        }
+        return na.compareTo(nb);
+      });
+      frontier = next;
+    }
+    for (var i = 0; i < states.length; i++) {
+      if (!placed.contains(i)) {
+        layers.add([i]);
+        placed.add(i);
+      }
+    }
+
+    setState(() {
+      for (var layer = 0; layer < layers.length; layer++) {
+        final row = layers[layer];
+        final totalW = row.length * kNodeW + (row.length - 1) * kColGap;
+        final startX = 48.0;
+        // Centraliza camadas estreitas sob o nó de origem.
+        final offsetX = row.length == 1 ? startX + kColGap : startX;
+        for (var col = 0; col < row.length; col++) {
+          final idx = row[col];
+          final s = states[idx];
+          double x = offsetX + col * (kNodeW + kColGap);
+          // Condição: centra; filhos SIM/NÃO abrem em leque na próxima camada.
+          if (s.isCondition) {
+            x = startX + (totalW > 0 ? (totalW - kNodeW) / 2 : 0);
+          }
+          states[idx].position = Offset(
+            x,
+            48.0 + layer * (kNodeH + kRowGap),
+          );
+        }
+        // Ajuste final: para camada com exatamente 2 nós ligados a uma condição
+        // da camada anterior, força SIM à esquerda e NÃO à direita.
+        if (row.length == 2 && layer > 0) {
+          for (final pIdx in layers[layer - 1]) {
+            final p = states[pIdx];
+            if (!p.isCondition) continue;
+            final yes = states.indexWhere((x) => x.name == p.yesTarget);
+            final no = states.indexWhere((x) => x.name == p.noTarget);
+            if (yes >= 0 && no >= 0 && row.contains(yes) && row.contains(no)) {
+              final mid = p.position.dx;
+              states[yes].position = Offset(mid - (kNodeW + kColGap) / 2, states[yes].position.dy);
+              states[no].position = Offset(mid + (kNodeW + kColGap) / 2, states[no].position.dy);
+            }
+          }
+        }
+      }
+    });
+    widget.onChanged();
+  }
+
+  /// Insere (ou reposiciona) condição de horário com destinos SIM/NÃO distintos.
+  void _ensureHoursConditionDemo() {
+    final draft = widget.draft;
+    final states = draft.states;
+    if (states.isEmpty) return;
+    final existing = states.indexWhere(
+      (s) =>
+          s.isCondition &&
+          s.message.toLowerCase().contains('horário'),
+    );
+    final start = draft.startState.isNotEmpty
+        ? states.indexWhere((s) => s.name == draft.startState)
+        : 0;
+    final startIdx = start >= 0 ? start : 0;
+    // Destinos: horário de funcionamento (SIM) e uma etapa de cardápio/fechado (NÃO).
+    String pickTarget(List<String> prefer, {required String fallback}) {
+      for (final p in prefer) {
+        final hit = states.where(
+          (s) => !s.isCondition && s.name.toLowerCase().contains(p),
+        );
+        if (hit.isNotEmpty) return hit.first.name;
+      }
+      final others = states.where((s) => !s.isCondition && s.name != states[startIdx].name);
+      return others.isNotEmpty ? others.first.name : fallback;
+    }
+
+    final yesName = pickTarget(
+      ['horario', 'horário', 'funcionamento'],
+      fallback: states[startIdx].name,
+    );
+    final noName = pickTarget(
+      ['cardapio', 'cardápio', 'promoc'],
+      fallback: yesName,
+    );
+    // Garante destinos diferentes quando possível.
+    final altNo = states
+        .where((s) => !s.isCondition && s.name != yesName && s.name != states[startIdx].name)
+        .map((s) => s.name)
+        .toList();
+    final resolvedNo = noName == yesName && altNo.isNotEmpty ? altNo.first : noName;
+
+    if (existing >= 0) {
+      states[existing].setYesNoTargets(yes: yesName, no: resolvedNo);
+      states[existing].msgCtrl.text = 'Estamos no horário de atendimento?';
+    } else {
+      final cond = _StateDraft(
+        name: 'Horário de atendimento',
+        message: 'Estamos no horário de atendimento?',
+        kind: _NodeKind.condition,
+        position: Offset(
+          states[startIdx].position.dx,
+          states[startIdx].position.dy + 160,
+        ),
+      );
+      cond.setYesNoTargets(yes: yesName, no: resolvedNo);
+      // Liga o início à condição via transição.
+      final startState = states[startIdx];
+      final already = startState.transitions.any(
+        (t) => t.targetState == cond.name,
+      );
+      if (!already) {
+        startState.transitions.add(
+          _TransitionDraft(keyword: 'horario', targetState: cond.name),
+        );
+      }
+      states.add(cond);
+    }
+    _forceAutoLayout();
+    setState(() {
+      _selectedIndex = states.indexWhere((s) => s.isCondition);
+      _showGuide = false;
+    });
   }
 
   void _removeState(int index) {
@@ -3305,7 +3814,15 @@ class _FlowEditorViewState extends State<_FlowEditorView> {
                       onNodeMoved: (i, pos) {
                         setState(() => draft.states[i].position = pos);
                       },
-                      onAddState: _addState,
+                      onAddState: () => _addState(),
+                      onAddCondition: () => _addState(kind: _NodeKind.condition),
+                      onAutoLayout: () {
+                        if (!draft.states.any((s) => s.isCondition)) {
+                          _ensureHoursConditionDemo();
+                        } else {
+                          _forceAutoLayout();
+                        }
+                      },
                       onChanged: () {
                         setState(() {});
                         widget.onChanged();
@@ -3316,7 +3833,45 @@ class _FlowEditorViewState extends State<_FlowEditorView> {
                 return Column(
                   children: [
                     _buildCompactStepStrip(draft),
-                    Expanded(child: _buildSidePanel(draft)),
+                    Expanded(
+                      flex: 5,
+                      child: draft.states.isEmpty
+                          ? _buildEmptyCanvas()
+                          : _FlowCanvas(
+                              draft: draft,
+                              selectedIndex: _selectedIndex,
+                              onSelectNode: _selectNode,
+                              onNodeMoved: (i, pos) {
+                                setState(() => draft.states[i].position = pos);
+                              },
+                              onAddState: () => _addState(),
+                              onAddCondition: () =>
+                                  _addState(kind: _NodeKind.condition),
+                              onAutoLayout: () {
+                                if (!draft.states.any((s) => s.isCondition)) {
+                                  _ensureHoursConditionDemo();
+                                } else {
+                                  _forceAutoLayout();
+                                }
+                              },
+                              onChanged: () {
+                                setState(() {});
+                                widget.onChanged();
+                              },
+                              onDeselectNode: _deselectNode,
+                              compact: true,
+                            ),
+                    ),
+                    Expanded(
+                      flex: 4,
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          color: _kSurface,
+                          border: Border(top: BorderSide(color: _kBorder)),
+                        ),
+                        child: _buildSidePanel(draft),
+                      ),
+                    ),
                   ],
                 );
               }
@@ -3881,7 +4436,10 @@ class _FlowCanvas extends StatefulWidget {
     required this.onNodeMoved,
     required this.onAddState,
     required this.onChanged,
+    this.onAddCondition,
+    this.onAutoLayout,
     this.onDeselectNode,
+    this.compact = false,
   });
 
   final _FlowDraft draft;
@@ -3889,8 +4447,11 @@ class _FlowCanvas extends StatefulWidget {
   final ValueChanged<int> onSelectNode;
   final void Function(int index, Offset position) onNodeMoved;
   final VoidCallback onAddState;
+  final VoidCallback? onAddCondition;
+  final VoidCallback? onAutoLayout;
   final VoidCallback onChanged;
   final VoidCallback? onDeselectNode;
+  final bool compact;
 
   @override
   State<_FlowCanvas> createState() => _FlowCanvasState();
@@ -3932,10 +4493,41 @@ class _FlowCanvasState extends State<_FlowCanvas> {
   void _zoomOut() => setState(() => _zoom = (_zoom - _kZoomStep).clamp(_kZoomMin, _kZoomMax));
   void _zoomReset() => setState(() => _zoom = 1.0);
 
+  void _fitToView(Size viewport) {
+    final states = widget.draft.states;
+    if (states.isEmpty || viewport.width <= 0 || viewport.height <= 0) return;
+    double minX = states.first.position.dx;
+    double minY = states.first.position.dy;
+    double maxX = minX + kNodeW;
+    double maxY = minY + kNodeH;
+    for (final s in states) {
+      minX = minX < s.position.dx ? minX : s.position.dx;
+      minY = minY < s.position.dy ? minY : s.position.dy;
+      maxX = maxX > s.position.dx + kNodeW ? maxX : s.position.dx + kNodeW;
+      maxY = maxY > s.position.dy + kNodeH ? maxY : s.position.dy + kNodeH;
+    }
+    const pad = 48.0;
+    final contentW = (maxX - minX) + pad * 2;
+    final contentH = (maxY - minY) + pad * 2;
+    final zx = viewport.width / contentW;
+    final zy = viewport.height / contentH;
+    final z = (zx < zy ? zx : zy).clamp(_kZoomMin, _kZoomMax);
+    setState(() {
+      _zoom = z;
+      _panOffset = Offset(
+        -minX + pad + (viewport.width / z - contentW) / 2,
+        -minY + pad + (viewport.height / z - contentH) / 2,
+      );
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return ClipRect(
-      child: Listener(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final viewport = Size(constraints.maxWidth, constraints.maxHeight);
+          return Listener(
         onPointerSignal: (event) {
           // Scroll wheel zoom
           if (event is PointerScrollEvent) {
@@ -3970,7 +4562,7 @@ class _FlowCanvasState extends State<_FlowCanvas> {
             _panStartOffset = null;
           },
           child: Container(
-            color: const Color(0xFF0A1628),
+            color: AppColors.background,
             child: Stack(
               children: [
                 // Grid dots background
@@ -4019,34 +4611,41 @@ class _FlowCanvasState extends State<_FlowCanvas> {
                 }),
                 // Zoom controls (bottom-right)
                 Positioned(
-                  bottom: 20,
-                  right: 20,
-                  child: _buildZoomControls(),
+                  bottom: widget.compact ? 12 : 20,
+                  right: widget.compact ? 12 : 20,
+                  child: _buildZoomControls(viewport),
                 ),
                 // Add node button (bottom-left)
                 Positioned(
-                  bottom: 20,
-                  left: 20,
+                  bottom: widget.compact ? 12 : 20,
+                  left: widget.compact ? 12 : 20,
                   child: _buildAddBtn(),
                 ),
               ],
             ),
           ),
         ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildZoomControls() {
+  Widget _buildZoomControls(Size viewport) {
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
+        color: AppColors.surfaceElevated,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: _kBorder),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          _ZoomBtn(
+            icon: Icons.fit_screen_rounded,
+            tooltip: 'Enquadrar fluxo',
+            onTap: () => _fitToView(viewport),
+          ),
           _ZoomBtn(
             icon: Icons.remove_rounded,
             tooltip: 'Diminuir zoom',
@@ -4078,16 +4677,44 @@ class _FlowCanvasState extends State<_FlowCanvas> {
   }
 
   Widget _buildAddBtn() {
-    return FilledButton.icon(
-      style: FilledButton.styleFrom(
-        backgroundColor: _kAccent,
-        foregroundColor: Colors.white,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
-      onPressed: widget.onAddState,
-      icon: const Icon(Icons.add_rounded, size: 16),
-      label: const Text('Adicionar etapa'),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: _kAccent,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          onPressed: widget.onAddState,
+          icon: const Icon(Icons.add_rounded, size: 16),
+          label: const Text('Etapa'),
+        ),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: const Color(0xFFF4C975),
+            side: const BorderSide(color: Color(0xFF8F794A)),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          onPressed: widget.onAddCondition,
+          icon: const Icon(Icons.call_split_rounded, size: 16),
+          label: const Text('Condição'),
+        ),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: _kMuted,
+            side: const BorderSide(color: _kBorder),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+          onPressed: widget.onAutoLayout,
+          icon: const Icon(Icons.account_tree_rounded, size: 16),
+          label: const Text('Organizar'),
+        ),
+      ],
     );
   }
 }
@@ -4128,16 +4755,23 @@ class _CanvasNodeState extends State<_CanvasNode> {
   Widget build(BuildContext context) {
     final state = widget.state;
     final title = state.name.isEmpty ? 'Sem nome' : state.name;
-    final msg = state.message.isEmpty ? 'Sem mensagem' : state.message;
+    final msg = state.isCondition
+        ? (state.message.isEmpty ? 'Condição SIM / NÃO' : state.message)
+        : (state.message.isEmpty ? 'Sem mensagem' : state.message);
     final optCount = state.options.where((o) => o.labelCtrl.text.trim().isNotEmpty).length;
     final trCount = state.transitions.where((t) => t.keywordCtrl.text.trim().isNotEmpty).length;
+    final isCond = state.isCondition;
 
     final borderColor = widget.isSelected
-        ? _kAccentSoft
-        : (_hovered ? const Color(0xFF4B5563) : _kBorder);
+        ? (isCond ? const Color(0xFFF4C975) : _kAccentSoft)
+        : (_hovered
+            ? (isCond ? const Color(0xFF8F794A) : const Color(0xFF4B5563))
+            : (isCond ? const Color(0xFF8F794A) : _kBorder));
     final bgColor = widget.isSelected
-        ? const Color(0xFF1A2640)
-        : (_hovered ? const Color(0xFF1F2D42) : _kCard);
+        ? (isCond ? const Color(0xFF2A2618) : const Color(0xFF1A2640))
+        : (_hovered
+            ? (isCond ? const Color(0xFF252218) : const Color(0xFF1F2D42))
+            : (isCond ? const Color(0xFF1F1C14) : _kCard));
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -4241,8 +4875,13 @@ class _CanvasNodeState extends State<_CanvasNode> {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: _kMuted,
-                    fontSize: 11,
-                    height: 1.4,
+                    fontSize: 12,
+                    height: 1.45,
+                    fontFamilyFallback: <String>[
+                      'Noto Color Emoji',
+                      'Apple Color Emoji',
+                      'Segoe UI Emoji',
+                    ],
                   ),
                 ),
               ),
@@ -4338,48 +4977,79 @@ class _FlowArrowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF6B9B8A)
-      ..strokeWidth = 1.8
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-
-    final arrowPaint = Paint()
-      ..color = const Color(0xFF6B9B8A)
-      ..style = PaintingStyle.fill;
-
     final String? selectedName = selectedIndex != null && selectedIndex! < states.length
         ? states[selectedIndex!].name
         : null;
 
     for (var srcIdx = 0; srcIdx < states.length; srcIdx++) {
       final src = states[srcIdx];
-      final targets = <String>{
-        ...src.options.map((o) => o.targetState).whereType<String>(),
-        ...src.transitions.map((t) => t.targetState).whereType<String>(),
-      };
-
-      for (final targetName in targets) {
-        if (targetName.isEmpty) continue;
-        // If a node is selected, show only arrows connected to it
-        if (selectedName != null) {
-          final isSrcSelected = src.name == selectedName;
-          final isDstSelected = targetName == selectedName;
-          if (!isSrcSelected && !isDstSelected) continue;
+      final edges = <({String target, String? label, Color color})>[];
+      if (src.isCondition) {
+        final yes = src.yesTarget;
+        final no = src.noTarget;
+        if (yes.isNotEmpty) {
+          edges.add((target: yes, label: 'SIM', color: AppColors.success));
         }
-        final dstIndex = states.indexWhere((s) => s.name == targetName);
+        if (no.isNotEmpty) {
+          edges.add((target: no, label: 'NÃO', color: AppColors.warning));
+        }
+      } else {
+        for (final o in src.options) {
+          if (o.targetState.trim().isEmpty) continue;
+          edges.add((
+            target: o.targetState.trim(),
+            label: o.labelCtrl.text.trim().isEmpty ? null : o.labelCtrl.text.trim(),
+            color: AppColors.primaryHover,
+          ));
+        }
+        for (final t in src.transitions) {
+          if (t.targetState.trim().isEmpty) continue;
+          edges.add((
+            target: t.targetState.trim(),
+            label: t.keywordCtrl.text.trim().isEmpty ? null : t.keywordCtrl.text.trim(),
+            color: AppColors.primaryHover,
+          ));
+        }
+      }
+
+      for (final edge in edges) {
+        final targetName = edge.target;
+        final dstIndex = states.indexWhere(
+          (s) =>
+              s.name == targetName ||
+              s.name.toLowerCase() == targetName.toLowerCase(),
+        );
         if (dstIndex < 0) continue;
         final dst = states[dstIndex];
 
-        // Compute screen-space positions (zoom-aware)
+        // Destaca conexões do nó selecionado; mantém as demais visíveis (mais suaves).
+        final related = selectedName == null ||
+            src.name == selectedName ||
+            dst.name == selectedName;
+        final base = edge.color;
+        final color = related ? base : base.withValues(alpha: 0.55);
+        final stroke = related ? 2.8 : 1.8;
+
+        final yBias = edge.label == 'SIM'
+            ? -22.0 * zoom
+            : (edge.label == 'NÃO' ? 22.0 * zoom : 0.0);
         final from = Offset(
           (src.position.dx + panOffset.dx + nodeW) * zoom,
-          (src.position.dy + panOffset.dy + nodeH / 2) * zoom,
+          (src.position.dy + panOffset.dy + nodeH / 2) * zoom + yBias,
         );
         final to = Offset(
           (dst.position.dx + panOffset.dx) * zoom,
-          (dst.position.dy + panOffset.dy + nodeH / 2) * zoom,
+          (dst.position.dy + panOffset.dy + nodeH / 2) * zoom + yBias * 0.35,
         );
+
+        final edgePaint = Paint()
+          ..color = color
+          ..strokeWidth = stroke
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round;
+        final tipPaint = Paint()
+          ..color = color
+          ..style = PaintingStyle.fill;
 
         final dx = (to.dx - from.dx).abs().clamp(60.0 * zoom, 200.0 * zoom);
         final c1 = Offset(from.dx + dx * 0.6, from.dy);
@@ -4388,8 +5058,40 @@ class _FlowArrowPainter extends CustomPainter {
         final path = Path()
           ..moveTo(from.dx, from.dy)
           ..cubicTo(c1.dx, c1.dy, c2.dx, c2.dy, to.dx, to.dy);
-        canvas.drawPath(path, paint);
-        _drawArrowhead(canvas, arrowPaint, to, c2);
+        canvas.drawPath(path, edgePaint);
+        _drawArrowhead(canvas, tipPaint, to, c2);
+
+        if (edge.label != null && edge.label!.isNotEmpty) {
+          final mid = Offset(
+            (from.dx + to.dx) / 2,
+            (from.dy + to.dy) / 2 + yBias * 0.15,
+          );
+          final tp = TextPainter(
+            text: TextSpan(
+              text: edge.label,
+              style: TextStyle(
+                color: color,
+                fontSize: (related ? 11 : 9) * zoom,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            textDirection: TextDirection.ltr,
+          )..layout();
+          // Fundo discreto para o rótulo não sumir no grid.
+          final bg = RRect.fromRectAndRadius(
+            Rect.fromCenter(
+              center: Offset(mid.dx, mid.dy - tp.height / 2 - 1),
+              width: tp.width + 8,
+              height: tp.height + 4,
+            ),
+            const Radius.circular(4),
+          );
+          canvas.drawRRect(
+            bg,
+            Paint()..color = AppColors.background.withValues(alpha: 0.82),
+          );
+          tp.paint(canvas, Offset(mid.dx - tp.width / 2, mid.dy - tp.height - 2));
+        }
       }
     }
   }
@@ -5469,7 +6171,137 @@ class _StateCardState extends State<_StateCard> {
     );
   }
 
+  Widget _buildConditionBranches(_StateDraft state) {
+    final names = widget.stateNames.where((n) => n != state.name).toList();
+    String? pick(String current) =>
+        names.contains(current) ? current : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'Caminhos independentes da condição. A resposta do cliente decide o próximo bloco.',
+          style: TextStyle(color: _kMuted, fontSize: 12, height: 1.4),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.successSurface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.success.withValues(alpha: 0.45)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('SIM',
+                  style: TextStyle(
+                      color: AppColors.success,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              _buildStageSelect(
+                value: pick(state.yesTarget),
+                onChanged: (v) {
+                  state.setYesNoTargets(yes: v ?? '', no: state.noTarget);
+                  setState(() {});
+                  widget.onChanged();
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.warningSurface,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: AppColors.warning.withValues(alpha: 0.45)),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('NÃO',
+                  style: TextStyle(
+                      color: AppColors.warning,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800)),
+              const SizedBox(height: 8),
+              _buildStageSelect(
+                value: pick(state.noTarget),
+                onChanged: (v) {
+                  state.setYesNoTargets(yes: state.yesTarget, no: v ?? '');
+                  setState(() {});
+                  widget.onChanged();
+                },
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildSidePanelContent(_StateDraft state) {
+    if (state.isCondition) {
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          _buildAccordionSection(
+            index: 0,
+            icon: Icons.call_split_rounded,
+            title: 'Condição',
+            subtitle: 'Pergunta e caminhos SIM / NÃO',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _LabeledField(
+                  label: 'Nome do bloco',
+                  child: _DarkField(
+                    controller: state.nameCtrl,
+                    hint: 'Ex: Horário de atendimento',
+                    onChanged: () {
+                      setState(() {});
+                      widget.onChanged();
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                _LabeledField(
+                  label: 'Pergunta ao cliente',
+                  child: TextField(
+                    controller: state.msgCtrl,
+                    onChanged: (_) {
+                      setState(() {});
+                      widget.onChanged();
+                    },
+                    maxLines: 3,
+                    minLines: 2,
+                    style: const TextStyle(color: _kText, fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: 'Ex: Estamos no horário de atendimento?',
+                      hintStyle: const TextStyle(color: _kSubtle, fontSize: 12),
+                      filled: true,
+                      fillColor: _kInput,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: _kBorder),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(color: _kBorder),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildConditionBranches(state),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     return ListView(
       padding: const EdgeInsets.all(12),
       children: [

@@ -19,15 +19,9 @@ class ConversationList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView.separated(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    return ListView.builder(
+      padding: EdgeInsets.zero,
       itemCount: conversations.length,
-      separatorBuilder: (_, __) => const Divider(
-        height: 1,
-        thickness: 1,
-        color: AppColors.divider,
-        indent: 54,
-      ),
       itemBuilder: (context, index) {
         final conversation = conversations[index];
         return _ConversationTile(
@@ -59,11 +53,11 @@ class _ConversationTileState extends State<_ConversationTile> {
   bool _hovered = false;
 
   static const List<Color> _palette = <Color>[
-    Color(0xFF22D3EE),
-    Color(0xFF8B5CF6),
-    Color(0xFF2DD4BF),
-    Color(0xFF60A5FA),
-    Color(0xFF94A3B8),
+    AppColors.primary,
+    AppColors.accent,
+    AppColors.info,
+    AppColors.warning,
+    AppColors.success,
   ];
 
   Color _avatarColor(String phone) =>
@@ -100,33 +94,38 @@ class _ConversationTileState extends State<_ConversationTile> {
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: AppMotion.hoverOf(context),
-          padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
+          padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
           decoration: BoxDecoration(
             color: widget.selected
-                ? AppColors.primary.withValues(alpha: 0.10)
-                : (_hovered
-                    ? AppColors.surfaceAlt.withValues(alpha: 0.55)
-                    : Colors.transparent),
+                ? const Color(0xFF20382F)
+                : (_hovered ? AppColors.navHover : Colors.transparent),
             border: Border(
+              bottom: BorderSide(
+                color: AppColors.border.withValues(alpha: 0.4),
+              ),
               left: BorderSide(
-                width: 2.5,
-                color: widget.selected
-                    ? AppColors.primary
-                    : Colors.transparent,
+                width: 3,
+                color: widget.selected ? AppColors.primary : Colors.transparent,
               ),
             ),
           ),
           child: Row(
             children: [
-              CircleAvatar(
-                radius: 15,
-                backgroundColor: accent.withValues(alpha: 0.18),
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: accent.withValues(alpha: 0.16),
+                  borderRadius: AppRadius.sm,
+                  border: Border.all(color: accent.withValues(alpha: 0.28)),
+                ),
                 child: Text(
                   _initials(conversation.phoneNumber),
-                  style: GoogleFonts.manrope(
+                  style: GoogleFonts.inter(
                     color: accent,
                     fontWeight: FontWeight.w700,
-                    fontSize: 10,
+                    fontSize: 11,
                   ),
                 ),
               ),
@@ -141,22 +140,19 @@ class _ConversationTileState extends State<_ConversationTile> {
                           child: Text(
                             _formatPhone(conversation.phoneNumber),
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.manrope(
+                            style: GoogleFonts.inter(
                               color: AppColors.text,
                               fontSize: 13,
-                              fontWeight: hasUnread
-                                  ? FontWeight.w700
-                                  : FontWeight.w600,
+                              fontWeight:
+                                  hasUnread ? FontWeight.w700 : FontWeight.w600,
                             ),
                           ),
                         ),
                         Text(
                           conversation.formattedUpdatedAt,
-                          style: GoogleFonts.manrope(
-                            color: hasUnread
-                                ? AppColors.primarySoft
-                                : AppColors.textSoft,
-                            fontSize: 10.5,
+                          style: GoogleFonts.inter(
+                            color: AppColors.textMuted,
+                            fontSize: 10,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -172,7 +168,7 @@ class _ConversationTileState extends State<_ConversationTile> {
                                 : conversation.lastMessage,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.manrope(
+                            style: GoogleFonts.inter(
                               color: AppColors.textMuted,
                               fontSize: 12,
                             ),
@@ -193,7 +189,7 @@ class _ConversationTileState extends State<_ConversationTile> {
                             child: Text(
                               conversation.unreadCount.toString(),
                               textAlign: TextAlign.center,
-                              style: GoogleFonts.manrope(
+                              style: GoogleFonts.inter(
                                 color: AppColors.onPrimary,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
@@ -206,15 +202,14 @@ class _ConversationTileState extends State<_ConversationTile> {
                     if (needsHuman ||
                         conversation.aiEnabled ||
                         conversation.assigneeLabel.isNotEmpty ||
-                        (conversation.groupName?.trim().isNotEmpty ??
-                            false)) ...[
-                      const SizedBox(height: 4),
+                        (conversation.groupName?.trim().isNotEmpty ?? false)) ...[
+                      const SizedBox(height: 6),
                       Wrap(
                         spacing: 6,
                         runSpacing: 4,
                         children: [
                           if (needsHuman)
-                            _MiniChip(
+                            const _MiniChip(
                               label: 'Aguardando humano',
                               color: AppColors.warning,
                             )
@@ -224,8 +219,8 @@ class _ConversationTileState extends State<_ConversationTile> {
                                   ? 'IA'
                                   : conversation.assigneeLabel,
                               color: conversation.isAssignedToAi
-                                  ? AppColors.accentSecondary
-                                  : AppColors.primarySoft,
+                                  ? AppColors.primary
+                                  : AppColors.info,
                             ),
                           if (conversation.groupName != null &&
                               conversation.groupName!.trim().isNotEmpty)
@@ -264,7 +259,7 @@ class _MiniChip extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: GoogleFonts.manrope(
+        style: GoogleFonts.inter(
           color: color,
           fontSize: 10,
           fontWeight: FontWeight.w600,

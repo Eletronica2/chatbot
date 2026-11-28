@@ -7,9 +7,9 @@ class AppPanelCard extends StatelessWidget {
   const AppPanelCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(AppSpacing.lg),
+    this.padding = const EdgeInsets.all(AppSpacing.content),
     this.backgroundColor,
-    this.borderRadius = AppRadius.lg,
+    this.borderRadius = AppRadius.xl,
     this.elevated = false,
   });
 
@@ -64,7 +64,7 @@ class AppSectionHeader extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: AppColors.text,
@@ -188,11 +188,12 @@ class AppKpiItem extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.manrope(
-              fontSize: 20,
+            style: GoogleFonts.inter(
+              fontSize: 31,
               fontWeight: FontWeight.w700,
               color: AppColors.text,
-              height: 1.1,
+              height: 36 / 31,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
           if (hint != null && hint!.isNotEmpty) ...[
@@ -217,7 +218,7 @@ class AppStatusChip extends StatelessWidget {
     super.key,
     required this.label,
     this.icon,
-    this.backgroundColor = const Color(0xFF1C2740),
+    this.backgroundColor = AppColors.neutralSurface,
     this.foregroundColor = AppColors.text,
   });
 
@@ -297,7 +298,7 @@ class _AppMetricCardState extends State<AppMetricCard> {
           decoration: BoxDecoration(
             gradient: _hovered ? AppGradients.glassPanel : null,
             color: _hovered ? null : AppColors.surface,
-            borderRadius: AppRadius.lg,
+            borderRadius: AppRadius.xl,
             border: Border.all(
               color: _hovered
                   ? widget.accent.withValues(alpha: 0.55)
@@ -315,7 +316,7 @@ class _AppMetricCardState extends State<AppMetricCard> {
                   color: widget.accent.withValues(alpha: 0.14),
                   borderRadius: AppRadius.md,
                 ),
-                child: Icon(widget.icon, color: widget.accent, size: 20),
+                child: Icon(widget.icon, color: widget.accent, size: AppLayout.iconMetric),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -325,20 +326,24 @@ class _AppMetricCardState extends State<AppMetricCard> {
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: AppSpacing.xs),
-              Text(
-                widget.value,
-                style: GoogleFonts.manrope(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.text,
-                  height: 1.05,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  widget.value,
+                  style: GoogleFonts.inter(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                    height: 1.15,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                  maxLines: 1,
                 ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
               ),
               if (widget.fullWidth) const Spacer(),
               const SizedBox(height: AppSpacing.xs),
@@ -347,7 +352,7 @@ class _AppMetricCardState extends State<AppMetricCard> {
                 style: const TextStyle(
                   color: AppColors.textSoft,
                   fontSize: 11,
-                  height: 1.35,
+                  height: 1.3,
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -399,7 +404,7 @@ class AppEmptyState extends StatelessWidget {
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: AppColors.text,
@@ -489,12 +494,12 @@ class AppTableSurface extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: AppRadius.lg,
+        borderRadius: AppRadius.xl,
         border: Border.all(color: AppColors.border),
         boxShadow: AppShadows.card,
       ),
       child: ClipRRect(
-        borderRadius: AppRadius.lg,
+        borderRadius: AppRadius.xl,
         child: child,
       ),
     );
@@ -507,7 +512,7 @@ class AppDialogFrame extends StatelessWidget {
     required this.title,
     required this.child,
     this.actions,
-    this.width = 440,
+    this.width = AppLayout.dialogStandard,
   });
 
   final String title;
@@ -520,9 +525,17 @@ class AppDialogFrame extends StatelessWidget {
     return Dialog(
       backgroundColor: AppColors.surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: AppRadius.xl),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.dialog),
+      ),
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: width),
+        constraints: BoxConstraints(
+          maxWidth: width,
+          maxHeight: MediaQuery.sizeOf(context).height -
+              (MediaQuery.sizeOf(context).width < AppBreakpoints.mobile
+                  ? 20
+                  : 40),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
@@ -531,7 +544,7 @@ class AppDialogFrame extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: GoogleFonts.manrope(
+                style: GoogleFonts.inter(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                   color: AppColors.text,

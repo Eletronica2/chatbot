@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../services/billing_service.dart';
 import '../services/subscription_service.dart';
 import '../theme/app_tokens.dart';
+import '../widgets/ds_components.dart';
 import '../widgets/premium_ui.dart';
 
 /// Plano e cobrança — visão do admin do tenant (não superadmin hub).
@@ -63,14 +64,21 @@ class _BillingPlanScreenState extends State<BillingPlanScreen> {
       try {
         final money = NumberFormat.currency(locale: 'pt_BR', symbol: r'R$');
         final count = NumberFormat.decimalPattern('pt_BR');
-        plans = (await billingService.fetchV2Plans())
-            .map((p) => _PlanOption(
-                  id: p['code'].toString(),
-                  label: '${p['label']} — ${money.format(double.tryParse('${p['price']}') ?? 0)}/mês',
-                  blurb: '${count.format(p['operational_units'] ?? 0)} mensagens de atendimento por mês',
-                  key: p['label'].toString().toLowerCase(),
-                ))
-            .toList();
+        plans = (await billingService.fetchV2Plans()).map((p) {
+          final units = (p['operational_units'] as num?)?.toInt() ?? 0;
+          final price = double.tryParse('${p['price']}') ?? 0;
+          final label = p['label'].toString();
+          return _PlanOption(
+            id: p['code'].toString(),
+            name: label,
+            priceLabel: '${money.format(price)}/mês',
+            price: price,
+            units: units,
+            unitsLabel: '${count.format(units)} mensagens/mês',
+            benefits: _benefitsFor(label, units),
+            key: _catalogKeyFor(label),
+          );
+        }).toList();
       } catch (_) {
         plans = const [];
       }
@@ -140,28 +148,89 @@ class _BillingPlanScreenState extends State<BillingPlanScreen> {
   }
 
   void _snack(String message, {bool error = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: error ? AppColors.danger : null,
-      ),
+    showAppToast(
+      context,
+      message: message,
+      tone: error ? AppToastTone.error : AppToastTone.success,
     );
   }
 
   String _planLabel(String plan) {
     switch (plan.toLowerCase()) {
       case 'starter':
-        return 'Starter';
+      case 'inicial':
+        return 'Inicial';
+      case 'essencial':
+        return 'Essencial';
       case 'growth':
-        return 'Growth';
+      case 'crescimento':
+        return 'Crescimento';
+      case 'pro':
+      case 'professional':
+      case 'profissional':
+        return 'Profissional';
+      case 'enterprise':
+      case 'empresarial':
+        return 'Empresarial';
       case 'on_demand':
       case 'ondemand':
       case 'payg':
-        return 'On-demand';
+        return 'Sob demanda';
       default:
         final match = _plans.where((p) => p.key == plan.toLowerCase()).firstOrNull;
-        return match != null ? match.label.split(' — ').first : plan;
+        return match?.name ?? plan;
     }
+  }
+
+  String _statusLabel(String status) {
+    switch (status.trim().toLowerCase()) {
+      case 'active':
+        return 'Ativo';
+      case 'trialing':
+        return 'Em teste';
+      case 'past_due':
+        return 'Pagamento pendente';
+      case 'canceled':
+      case 'cancelled':
+        return 'Cancelado';
+      case 'inactive':
+        return 'Inativo';
+      default:
+        return status.isEmpty ? '—' : status;
+    }
+  }
+
+  static String _catalogKeyFor(String label) {
+    final n = label.trim().toLowerCase();
+    if (n.contains('profissional') || n == 'pro') return 'professional';
+    if (n.contains('crescimento') || n == 'growth') return 'growth';
+    if (n.contains('essencial')) return 'essencial';
+    if (n.contains('inicial') || n == 'starter') return 'starter';
+    if (n.contains('empresarial') || n == 'enterprise') return 'enterprise';
+    return n;
+  }
+
+  static List<String> _benefitsFor(String label, int units) {
+    final base = <String>[
+      'Até ${NumberFormat.decimalPattern('pt_BR').format(units)} mensagens de atendimento/mês',
+      'Painel web e automações WhatsApp',
+      'Suporte pelo canal do plano',
+    ];
+    final n = label.toLowerCase();
+    if (n.contains('profissional') || n.contains('crescimento') || n.contains('empresarial')) {
+      base.add('Prioridade em atualizações e onboarding');
+    }
+    if (n.contains('empresarial')) {
+      base.add('Acompanhamento consultivo dedicado');
+    }
+    return base;
+  }
+
+  bool _isCurrentPlan(_PlanOption plan, String current) {
+    final c = current.toLowerCase();
+    return c == plan.key ||
+        _planLabel(c).toLowerCase() == plan.name.toLowerCase() ||
+        (c.contains('pro') && plan.key == 'professional');
   }
 
   String _formatMoney(MetaRateCard rate) {
@@ -202,12 +271,16 @@ class _BillingPlanScreenState extends State<BillingPlanScreen> {
     final used = sub?.usedMessages ?? 0;
     final limit = sub?.monthlyMessageLimit ?? 0;
     final remaining = sub?.remainingMessages ?? 0;
+    final countFmt = NumberFormat.decimalPattern('pt_BR');
+    final catalogMatch = _plans.where((p) => _isCurrentPlan(p, current)).toList();
+    final catalogUnits = catalogMatch.isEmpty ? 0 : catalogMatch.first.units;
+    final diverge = limit > 0 && catalogUnits > 0 && limit != catalogUnits;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
       children: [
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 880),
+          constraints: const BoxConstraints(maxWidth: 980),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -216,36 +289,46 @@ class _BillingPlanScreenState extends State<BillingPlanScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      _planLabel(current),
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Status: ${sub?.status ?? '—'}'
-                      '${sub?.active == true ? ' · ativo' : ''}',
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 13,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            _planLabel(current),
+                            style: const TextStyle(
+                              color: AppColors.text,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: AppColors.successSurface,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: AppColors.success.withValues(alpha: 0.35)),
+                          ),
+                          child: Text(
+                            _statusLabel(sub?.status ?? ''),
+                            style: const TextStyle(
+                              color: AppColors.success,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     if (sub?.renewalDate != null) ...[
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 8),
                       Text(
-                        'Renovação: ${DateFormat('dd/MM/yyyy').format(sub!.renewalDate!)}',
-                        style: const TextStyle(
-                          color: AppColors.textSoft,
-                          fontSize: 12,
-                        ),
+                        'Próxima renovação: ${DateFormat('dd/MM/yyyy').format(sub!.renewalDate!)}',
+                        style: const TextStyle(color: AppColors.textSoft, fontSize: 12),
                       ),
                     ],
                     const SizedBox(height: 16),
                     const Text(
-                      'Uso do mês (Atende Ai)',
+                      'Consumo do período',
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 12,
@@ -265,45 +348,104 @@ class _BillingPlanScreenState extends State<BillingPlanScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '$used / $limit mensagens · $remaining restantes',
-                        style: const TextStyle(
-                          color: AppColors.textSoft,
-                          fontSize: 12,
-                        ),
+                        '${countFmt.format(used)} / ${countFmt.format(limit)} mensagens · ${countFmt.format(remaining)} restantes',
+                        style: const TextStyle(color: AppColors.textSoft, fontSize: 12),
                       ),
                     ] else
                       Text(
                         used > 0
-                            ? '$used mensagens registradas neste período'
+                            ? '${countFmt.format(used)} mensagens registradas neste período'
                             : 'Sem limite mensal informado para este plano.',
-                        style: const TextStyle(
-                          color: AppColors.textSoft,
-                          fontSize: 12,
+                        style: const TextStyle(color: AppColors.textSoft, fontSize: 12),
+                      ),
+                    if (diverge) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.warningSurface,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppColors.warning.withValues(alpha: 0.35)),
+                        ),
+                        child: Text(
+                          'Limite da assinatura: ${countFmt.format(limit)} msgs/mês. '
+                          'Catálogo do plano ${_planLabel(current)} lista ${countFmt.format(catalogUnits)}. '
+                          'O consumo segue o limite da assinatura; alinhamento comercial sob análise.',
+                          style: const TextStyle(color: AppColors.warning, fontSize: 12, height: 1.35),
                         ),
                       ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-              _SectionCard(
-                title: 'Contratar plano',
-                child: Column(
-                  children: [
-                    if (_plans.isEmpty)
-                      const Text('Planos indisponíveis no momento. Fale com o suporte Atende Ai.',
-                          style: TextStyle(color: AppColors.textMuted, fontSize: 13)),
-                    for (final plan in _plans) ...[
-                      _PlanTile(
-                        option: plan,
-                        selected: current.toLowerCase() == plan.key,
-                        loading: _loadingPlan == plan.id,
-                        onTap: () => _changePlan(plan.id),
-                      ),
-                      if (plan != _plans.last) const SizedBox(height: 8),
                     ],
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              const Text(
+                'Planos disponíveis',
+                style: TextStyle(
+                  color: AppColors.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (_plans.isEmpty)
+                const Text(
+                  'Planos indisponíveis no momento. Fale com o suporte Atende Ai.',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 13),
+                )
+              else
+                LayoutBuilder(
+                  builder: (context, c) {
+                    final wide = c.maxWidth >= 720;
+                    final currentOpt = _plans.cast<_PlanOption?>().firstWhere(
+                          (p) => p != null && _isCurrentPlan(p, current),
+                          orElse: () => null,
+                        );
+                    final currentUnits = currentOpt?.units ?? limit;
+                    final currentPrice = currentOpt?.price ?? 0;
+                    final children = [
+                      for (final plan in _plans)
+                        _PlanCard(
+                          option: plan,
+                          selected: _isCurrentPlan(plan, current),
+                          loading: _loadingPlan == plan.id,
+                          actionLabel: () {
+                            if (_isCurrentPlan(plan, current)) return 'Plano atual';
+                            final byUnits = plan.units != currentUnits;
+                            if (byUnits && plan.units > currentUnits) {
+                              return 'Fazer upgrade';
+                            }
+                            if (byUnits && plan.units < currentUnits) {
+                              return 'Fazer downgrade';
+                            }
+                            if (plan.price > currentPrice) return 'Fazer upgrade';
+                            if (plan.price < currentPrice) return 'Fazer downgrade';
+                            return 'Alterar plano';
+                          }(),
+                          onUpgrade: () => _changePlan(plan.id),
+                        ),
+                    ];
+                    if (!wide) {
+                      return Column(
+                        children: [
+                          for (var i = 0; i < children.length; i++) ...[
+                            children[i],
+                            if (i < children.length - 1) const SizedBox(height: 10),
+                          ],
+                        ],
+                      );
+                    }
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        for (final child in children)
+                          SizedBox(width: (c.maxWidth - 12) / 2, child: child),
+                      ],
+                    );
+                  },
+                ),
               const SizedBox(height: 16),
               _SectionCard(
                 title: 'Portal de pagamento',
@@ -311,7 +453,7 @@ class _BillingPlanScreenState extends State<BillingPlanScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Gerencie cartão, faturas Stripe e dados de cobrança no portal do provedor.',
+                      'Gerencie cartão, faturas Stripe e dados de cobrança no portal seguro.',
                       style: TextStyle(
                         color: AppColors.textMuted,
                         fontSize: 13,
@@ -452,7 +594,7 @@ class _BillingPlanScreenState extends State<BillingPlanScreen> {
                             style: const TextStyle(color: AppColors.text),
                           ),
                           subtitle: Text(
-                            doc.status,
+                            _statusLabel(doc.status),
                             style: const TextStyle(color: AppColors.textMuted),
                           ),
                           trailing: doc.downloadUrl == null
@@ -479,97 +621,156 @@ class _BillingPlanScreenState extends State<BillingPlanScreen> {
 class _PlanOption {
   const _PlanOption({
     required this.id,
-    required this.label,
-    required this.blurb,
+    required this.name,
+    required this.priceLabel,
+    required this.price,
+    required this.units,
+    required this.unitsLabel,
+    required this.benefits,
     this.key = '',
   });
 
   final String id;
-  final String label;
-  final String blurb;
+  final String name;
+  final String priceLabel;
+  final double price;
+  final int units;
+  final String unitsLabel;
+  final List<String> benefits;
   final String key;
 }
 
-class _PlanTile extends StatelessWidget {
-  const _PlanTile({
+class _PlanCard extends StatelessWidget {
+  const _PlanCard({
     required this.option,
     required this.selected,
     required this.loading,
-    required this.onTap,
+    required this.actionLabel,
+    required this.onUpgrade,
   });
 
   final _PlanOption option;
   final bool selected;
   final bool loading;
-  final VoidCallback onTap;
+  final String actionLabel;
+  final VoidCallback onUpgrade;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? AppColors.primary.withValues(alpha: 0.10)
-          : AppColors.surfaceAlt,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: loading ? null : onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: selected
-                  ? AppColors.primary.withValues(alpha: 0.45)
-                  : AppColors.border,
-            ),
-          ),
-          child: Row(
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: selected ? AppColors.primaryMuted : AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: selected ? AppColors.primary : AppColors.border,
+          width: selected ? 1.4 : 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      option.label,
-                      style: const TextStyle(
-                        color: AppColors.text,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      option.blurb,
-                      style: const TextStyle(
-                        color: AppColors.textMuted,
-                        fontSize: 12,
-                        height: 1.35,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  option.name,
+                  style: const TextStyle(
+                    color: AppColors.text,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
                 ),
               ),
-              if (loading)
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else if (selected)
-                const Icon(Icons.check_circle_rounded,
-                    color: AppColors.primary, size: 20)
-              else
-                const Text(
-                  'Selecionar',
-                  style: TextStyle(
-                    color: AppColors.primarySoft,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+              if (selected)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.successSurface,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: const Text(
+                    'Atual',
+                    style: TextStyle(
+                      color: AppColors.success,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
             ],
           ),
-        ),
+          const SizedBox(height: 8),
+          Text(
+            option.priceLabel,
+            style: const TextStyle(
+              color: AppColors.primary,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            option.unitsLabel,
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          for (final b in option.benefits)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.check_rounded, size: 14, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      b,
+                      style: const TextStyle(
+                        color: AppColors.textSoft,
+                        fontSize: 12,
+                        height: 1.3,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: selected
+                ? OutlinedButton(
+                    onPressed: null,
+                    child: Text(actionLabel),
+                  )
+                : actionLabel.toLowerCase().contains('downgrade')
+                    ? OutlinedButton(
+                        onPressed: loading ? null : onUpgrade,
+                        child: loading
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(actionLabel),
+                      )
+                    : FilledButton(
+                        onPressed: loading ? null : onUpgrade,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: AppColors.onPrimary,
+                        ),
+                        child: loading
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : Text(actionLabel),
+                      ),
+          ),
+        ],
       ),
     );
   }
