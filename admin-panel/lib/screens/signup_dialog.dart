@@ -681,8 +681,83 @@ class _DialogDropdown extends StatelessWidget {
   final ValueChanged<String?> onChanged;
   final String? error;
 
+  Future<void> _openPicker(BuildContext context) async {
+    final selected = await showDialog<String>(
+      context: context,
+      barrierDismissible: true,
+      builder: (ctx) {
+        return Dialog(
+          backgroundColor: const Color(0xFF11141C),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 420),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 8, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: GoogleFonts.inter(
+                            color: AppColors.text,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Fechar',
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        icon: const Icon(Icons.close_rounded, color: AppColors.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, color: Color(0x22FFFFFF)),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: options.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0x14FFFFFF)),
+                    itemBuilder: (_, index) {
+                      final option = options[index];
+                      final selected = option == value;
+                      return ListTile(
+                        dense: true,
+                        selected: selected,
+                        title: Text(
+                          option,
+                          style: GoogleFonts.inter(
+                            color: AppColors.text,
+                            fontSize: 14,
+                            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                          ),
+                        ),
+                        trailing: selected
+                            ? const Icon(Icons.check_rounded, color: AppColors.primary, size: 18)
+                            : null,
+                        onTap: () => Navigator.of(ctx).pop(option),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    if (selected != null) onChanged(selected);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final hasError = error != null && error!.isNotEmpty;
+    final display = (value == null || value!.isEmpty) ? hint : value!;
+    final isHint = value == null || value!.isEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -695,46 +770,45 @@ class _DialogDropdown extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF080A12),
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: (error != null && error!.isNotEmpty)
-                  ? AppColors.danger
-                  : Colors.white.withValues(alpha: 0.08),
-            ),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: value,
-              isExpanded: true,
-              dropdownColor: const Color(0xFF11141C),
-              iconEnabledColor: AppColors.textMuted,
-              hint: Text(
-                hint,
-                style: GoogleFonts.inter(color: AppColors.textSoft, fontSize: 14),
-              ),
-              style: GoogleFonts.inter(color: AppColors.text, fontSize: 14),
+        Semantics(
+          button: true,
+          label: '$label: ${isHint ? hint : value}',
+          excludeSemantics: true,
+          onTap: () => _openPicker(context),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
               borderRadius: BorderRadius.circular(12),
-              items: options
-                  .map(
-                    (option) => DropdownMenuItem<String>(
-                      value: option,
-                      child: Semantics(
-                        label: option,
-                        button: true,
-                        child: Text(option),
+              onTap: () => _openPicker(context),
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF080A12),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: hasError ? AppColors.danger : Colors.white.withValues(alpha: 0.08),
+                  ),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        display,
+                        style: GoogleFonts.inter(
+                          color: isHint ? AppColors.textSoft : AppColors.text,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
-                  )
-                  .toList(growable: false),
-              onChanged: onChanged,
+                    const Icon(Icons.expand_more_rounded, color: AppColors.textMuted, size: 20),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-        if (error != null && error!.isNotEmpty) ...[
+        if (hasError) ...[
           const SizedBox(height: 6),
           Text(
             error!,

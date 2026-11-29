@@ -228,11 +228,18 @@ class _PublicPrimaryButtonState extends State<PublicPrimaryButton> {
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onTap != null && !widget.loading;
-    return MouseRegion(
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: widget.label,
+      excludeSemantics: true,
+      onTap: enabled ? widget.onTap : null,
+      child: MouseRegion(
       cursor: enabled ? SystemMouseCursors.click : MouseCursor.defer,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTap: enabled ? widget.onTap : null,
         child: AnimatedContainer(
           duration: AppMotion.hoverOf(context),
@@ -268,23 +275,28 @@ class _PublicPrimaryButtonState extends State<PublicPrimaryButton> {
                   ),
                 )
               else ...[
-                Text(
-                  widget.label,
-                  style: GoogleFonts.inter(
-                    color: enabled ? AppColors.onPrimary : AppColors.textSoft,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                ExcludeSemantics(
+                  child: Text(
+                    widget.label,
+                    style: GoogleFonts.inter(
+                      color: enabled ? AppColors.onPrimary : AppColors.textSoft,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
                 if (widget.icon != null) ...[
                   const SizedBox(width: 8),
-                  Icon(widget.icon, size: 18, color: AppColors.onPrimary),
+                  ExcludeSemantics(
+                    child: Icon(widget.icon, size: 18, color: AppColors.onPrimary),
+                  ),
                 ],
               ],
             ],
           ),
         ),
       ),
+    ),
     );
   }
 }
