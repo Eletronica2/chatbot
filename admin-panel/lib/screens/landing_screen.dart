@@ -50,6 +50,7 @@ class LandingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     final compact = width < AppBreakpoints.drawer;
+    final contentWidth = _landingContentWidth(width);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -61,6 +62,7 @@ class LandingScreen extends StatelessWidget {
               children: [
                 _PublicNav(
                   compact: compact,
+                  contentWidth: contentWidth,
                   onLogin: onLoginTap,
                   onStart: () => _openSignup(context),
                 ),
@@ -77,7 +79,7 @@ class LandingScreen extends StatelessWidget {
                           ),
                           child: Center(
                             child: ConstrainedBox(
-                              constraints: const BoxConstraints(maxWidth: 1320),
+                              constraints: BoxConstraints(maxWidth: contentWidth),
                               child: compact
                                   ? Column(
                                       crossAxisAlignment:
@@ -103,6 +105,7 @@ class LandingScreen extends StatelessWidget {
                                           CrossAxisAlignment.center,
                                       children: [
                                         Expanded(
+                                          flex: 10,
                                           child: _HeroCopy(
                                             onStart: () => _openSignup(context),
                                             onLogin: onLoginTap,
@@ -115,8 +118,9 @@ class LandingScreen extends StatelessWidget {
                                                     : null,
                                           ),
                                         ),
-                                        const SizedBox(width: 45),
+                                        SizedBox(width: width < 1600 ? 36 : 64),
                                         const Expanded(
+                                          flex: 11,
                                           child: _MiniDashboardPreview(),
                                         ),
                                       ],
@@ -125,8 +129,8 @@ class LandingScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 56),
-                        const _FeaturesSection(),
-                        const _LandingFooter(),
+                        _FeaturesSection(contentWidth: contentWidth),
+                        _LandingFooter(contentWidth: contentWidth),
                       ],
                     ),
                   ),
@@ -140,14 +144,21 @@ class LandingScreen extends StatelessWidget {
   }
 }
 
+double _landingContentWidth(double viewportWidth) {
+  if (viewportWidth < 700) return 1320;
+  return (viewportWidth * 0.90).clamp(0, 2820).toDouble();
+}
+
 class _PublicNav extends StatelessWidget {
   const _PublicNav({
     required this.compact,
+    required this.contentWidth,
     required this.onLogin,
     required this.onStart,
   });
 
   final bool compact;
+  final double contentWidth;
   final VoidCallback onLogin;
   final VoidCallback onStart;
 
@@ -157,7 +168,7 @@ class _PublicNav extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(compact ? 16 : 40, 24, compact ? 16 : 40, 0),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1320),
+          constraints: BoxConstraints(maxWidth: contentWidth),
           child: Row(
             children: [
               const AtendaLogo(height: 36),
@@ -676,7 +687,9 @@ class _SectionLabel extends StatelessWidget {
 }
 
 class _FeaturesSection extends StatelessWidget {
-  const _FeaturesSection();
+  const _FeaturesSection({required this.contentWidth});
+
+  final double contentWidth;
 
   static const _items = <(IconData, String, String)>[
     (
@@ -706,7 +719,7 @@ class _FeaturesSection extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(compact ? 16 : 40, 8, compact ? 16 : 40, 48),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1320),
+          constraints: BoxConstraints(maxWidth: contentWidth),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -810,7 +823,9 @@ class _FeatureCard extends StatelessWidget {
 }
 
 class _LandingFooter extends StatelessWidget {
-  const _LandingFooter();
+  const _LandingFooter({required this.contentWidth});
+
+  final double contentWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -828,7 +843,7 @@ class _LandingFooter extends StatelessWidget {
       ),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1320),
+          constraints: BoxConstraints(maxWidth: contentWidth),
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
             crossAxisAlignment: WrapCrossAlignment.center,

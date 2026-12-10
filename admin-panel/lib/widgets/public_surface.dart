@@ -488,8 +488,8 @@ class PublicAuthShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final compact = width < AppBreakpoints.drawer;
+    final viewportWidth = MediaQuery.sizeOf(context).width;
+    final compact = viewportWidth < AppBreakpoints.drawer;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -512,35 +512,53 @@ class PublicAuthShell extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: compact ? 16 : 28,
-                        vertical: 30,
-                      ),
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 1190),
-                        child: compact
-                            ? card
-                            : IntrinsicHeight(
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    Expanded(
-                                      flex: 11,
-                                      child: _AuthBrandPanel(
-                                        eyebrow: brandEyebrow,
-                                        title: brandTitle,
-                                        subtitle: brandSubtitle,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 20),
-                                    Expanded(flex: 9, child: card),
-                                  ],
-                                ),
-                              ),
-                      ),
-                    ),
+                  child: LayoutBuilder(
+                    builder: (context, viewport) {
+                      final horizontalPadding = compact ? 16.0 : 28.0;
+                      final maxContentWidth = (viewport.maxWidth -
+                              horizontalPadding * 2)
+                          .clamp(0.0, 2820.0);
+                      return Center(
+                        child: SingleChildScrollView(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: horizontalPadding,
+                            vertical: 30,
+                          ),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: maxContentWidth,
+                            ),
+                            child: compact
+                                ? card
+                                : LayoutBuilder(
+                                    builder: (context, content) {
+                                      final gap = (content.maxWidth * 0.035)
+                                          .clamp(28.0, 64.0);
+                                      final cardWidth = (content.maxWidth * 0.43)
+                                          .clamp(440.0, 720.0);
+                                      return IntrinsicHeight(
+                                        child: Row(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          children: [
+                                            Expanded(
+                                              child: _AuthBrandPanel(
+                                                eyebrow: brandEyebrow,
+                                                title: brandTitle,
+                                                subtitle: brandSubtitle,
+                                              ),
+                                            ),
+                                            SizedBox(width: gap),
+                                            SizedBox(width: cardWidth, child: card),
+                                          ],
+                                        ),
+                                      );
+                                    },
+                                  ),
+                          ),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],

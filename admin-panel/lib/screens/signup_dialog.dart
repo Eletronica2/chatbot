@@ -101,19 +101,22 @@ class _SignupDialogState extends State<SignupDialog> {
         horizontal: mobile ? 10 : 20,
         vertical: mobile ? 10 : 20,
       ),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxWidth: AppLayout.dialogStandard,
-          maxHeight: MediaQuery.sizeOf(context).height - (mobile ? 20 : 40),
-        ),
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF142124),
-            borderRadius: BorderRadius.circular(AppRadius.dialog),
-            border: Border.all(color: const Color(0xFF3A554E)),
-            boxShadow: AppShadows.dialog,
+      child: LayoutBuilder(
+        builder: (context, constraints) => ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: (constraints.maxWidth * 0.70)
+                .clamp(AppLayout.dialogStandard, 680.0),
+            maxHeight: MediaQuery.sizeOf(context).height - (mobile ? 20 : 40),
           ),
-          child: _submitted ? _buildSuccess(context) : _buildForm(context),
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFF142124),
+              borderRadius: BorderRadius.circular(AppRadius.dialog),
+              border: Border.all(color: const Color(0xFF3A554E)),
+              boxShadow: AppShadows.dialog,
+            ),
+            child: _submitted ? _buildSuccess(context) : _buildForm(context),
+          ),
         ),
       ),
     );
