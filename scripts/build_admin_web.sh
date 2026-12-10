@@ -37,6 +37,15 @@ esac
 
 cd "$ROOT/admin-panel"
 "$FLUTTER_BIN" build web --release --dart-define=API_BASE_URL="$API_BASE_URL"
+
+# Páginas legais públicas precisam acompanhar o frontend estático em produção.
+if [[ -f "$ROOT/docs/terms.html" ]]; then
+  cp -f "$ROOT/docs/terms.html" "$ROOT/admin-panel/build/web/terms.html"
+fi
+if [[ -f "$ROOT/docs/privacy.html" ]]; then
+  cp -f "$ROOT/docs/privacy.html" "$ROOT/admin-panel/build/web/privacy.html"
+fi
+
 echo "Built admin-panel/build/web with API_BASE_URL=$API_BASE_URL"
 
 OUT="$ROOT/admin-panel/build/web/main.dart.js"
