@@ -12,3 +12,7 @@
 - Executar comandos longos com timeout e sem pipes que ocultem o progresso.
 - Não alterar configurações de produção ou integrações fora do escopo autorizado.
 - Não realizar disparos, cobranças ou emissões fiscais reais sem autorização.
+- Bloquear deploy se a renderização real no navegador não estiver comprovada.
+- Antes de rsync --delete, revisar os arquivos que serão removidos e abortar se algum asset necessário não estiver versionado e presente no build.
+- Manter versionados todos os recursos necessários em produção, incluindo favicon, PWA, logos e páginas públicas.
+- Preparar e verificar rollback da versão publicada antes de cada deploy.

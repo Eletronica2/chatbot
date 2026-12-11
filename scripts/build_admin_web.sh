@@ -36,7 +36,44 @@ case "$API_BASE_URL" in
 esac
 
 cd "$ROOT/admin-panel"
-"$FLUTTER_BIN" build web --release --dart-define=API_BASE_URL="$API_BASE_URL"
+"$FLUTTER_BIN" build web --release --pwa-strategy=none --dart-define=API_BASE_URL="$API_BASE_URL"
+
+WEB_OUT="$ROOT/admin-panel/build/web"
+# Assets V3 são recursos de produção e precisam sobreviver ao rsync --delete.
+for asset in \
+  web/favicon.png web/manifest.json web/pwa_bridge.js web/pwa_service_worker.js \
+  web/icons/Icon-192.png web/icons/Icon-512.png \
+  web/icons/Icon-maskable-192.png web/icons/Icon-maskable-512.png \
+  web/icons/apple-touch-icon-180.png web/icons/favicon-48.png \
+  web/brand/atende-ai-mark-v3.png; do
+  [[ -s "$ROOT/admin-panel/$asset" ]] || { echo "missing required production asset: $asset" >&2; exit 1; }
+done
+cp -f "$ROOT/admin-panel/web/favicon.png" "$WEB_OUT/favicon.png"
+mkdir -p "$WEB_OUT/icons" "$WEB_OUT/brand"
+cp -f "$ROOT/admin-panel/web/icons/"*.png "$WEB_OUT/icons/"
+cp -f "$ROOT/admin-panel/web/brand/atende-ai-mark-v3.png" "$WEB_OUT/brand/"
+cp -f "$ROOT/admin-panel/web/manifest.json" "$WEB_OUT/manifest.json"
+cp -f "$ROOT/admin-panel/web/pwa_bridge.js" "$WEB_OUT/pwa_bridge.js"
+cp -f "$ROOT/admin-panel/web/pwa_service_worker.js" "$WEB_OUT/pwa_service_worker.js"
+# Flutter's generated worker is disabled; keep its conventional URL mapped to our shell worker.
+cp -f "$ROOT/admin-panel/web/pwa_service_worker.js" "$WEB_OUT/flutter_service_worker.js"
+
+python3 - "$WEB_OUT/index.html" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+html = p.read_text(encoding="utf-8")
+if "pwa_bridge.js" not in html:
+    html = html.replace("</head>", '  <script src="pwa_bridge.js"></script>\n</head>', 1)
+if "pwa_service_worker.js" not in html and "serviceWorker.register" not in html:
+    html = html.replace("</body>", '''  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('pwa_service_worker.js').catch(() => {}));
+    }
+  </script>
+</body>''', 1)
+p.write_text(html, encoding="utf-8")
+PY
 
 # Páginas legais públicas precisam acompanhar o frontend estático em produção.
 if [[ -f "$ROOT/docs/terms.html" ]]; then

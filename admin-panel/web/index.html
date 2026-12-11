@@ -1,38 +1,41 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="Painel operacional Atende Ai — automação e atendimento no WhatsApp.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Painel do cliente Atende Aí — atendimento e automação no WhatsApp.">
+  <meta name="theme-color" content="#0B1113">
+  <meta name="color-scheme" content="dark">
 
-  <!-- iOS meta tags & icons -->
+  <!-- iOS / PWA -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="Atende Ai">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Atende Aí">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=3">
 
-  <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <!-- Icons -->
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png?v=3">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png?v=3">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png?v=3">
 
-  <title>Atende Ai</title>
-  <link rel="manifest" href="manifest.json">
+  <title>Atende Aí</title>
+  <link rel="manifest" href="manifest.json?v=3">
+
+  <script src="pwa_bridge.js"></script>
   <script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
   <script src="meta_signup_bridge.js"></script>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: #0B1113;
+      color: #F0F5F2;
+    }
+  </style>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>

@@ -61,6 +61,26 @@ case "$target" in
   admin-web)
     API_BASE_URL="${API_BASE_URL:-https://api.meuatendeai.com.br}" \
       "$WORK/scripts/build_admin_web.sh"
+
+    # Review every --delete removal before touching production.
+    PREVIEW="$WORK/rsync-admin-web-preview.txt"
+    rsync -avzn --delete --itemize-changes -e "$RSYNC_SSH" \
+      "$WORK/admin-panel/build/web/" "$REMOTE:$REMOTE_DIR/admin-panel/build/web/" >"$PREVIEW"
+    echo "rsync --delete removals (reviewed):"
+    awk '/\*deleting[[:space:]]+/ {sub(/^.*\*deleting[[:space:]]+/, ""); print}' "$PREVIEW"
+    while IFS= read -r removed; do
+      case "$removed" in
+        favicon.png|manifest.json|pwa_bridge.js|pwa_service_worker.js|flutter_service_worker.js|brand/atende-ai-mark-v3.png|icons/Icon-192.png|icons/Icon-512.png|icons/Icon-maskable-192.png|icons/Icon-maskable-512.png|icons/apple-touch-icon-180.png|icons/favicon-48.png|terms.html|privacy.html)
+          echo "refusing to delete required production asset: $removed" >&2; exit 1 ;;
+      esac
+    done < <(awk '/\*deleting[[:space:]]+/ {sub(/^.*\*deleting[[:space:]]+/, ""); print}' "$PREVIEW")
+
+    # Create and verify a remote rollback archive before publishing.
+    BACKUP_DIR="$REMOTE_DIR/backups/admin-web"
+    BACKUP_NAME="admin-web-$(date -u +%Y%m%dT%H%M%SZ).tgz"
+    ssh -i "$SSH_KEY" "$REMOTE" \
+      "mkdir -p '$BACKUP_DIR' && tar -czf '$BACKUP_DIR/$BACKUP_NAME' -C '$REMOTE_DIR/admin-panel/build' web && tar -tzf '$BACKUP_DIR/$BACKUP_NAME' >/dev/null"
+    echo "Rollback prepared: $BACKUP_DIR/$BACKUP_NAME"
     rsync -avz --delete -e "$RSYNC_SSH" \
       "$WORK/admin-panel/build/web/" "$REMOTE:$REMOTE_DIR/admin-panel/build/web/"
     ;;
